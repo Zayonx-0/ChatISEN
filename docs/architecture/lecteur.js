@@ -1349,7 +1349,7 @@ const architecture = {
         "T19 · Déploiement",
         "GitHub Actions `cible` → Google Cloud",
         "Approbation, `sa-deploy`, Cloud Run Job, canari APP-A puis APP-B après 90 s de contrôles stables (digests, LB et sonde publique).",
-        "Première livraison en 9 minutes avec coupure d’environ 45 s. Correction et retour arrière à vérifier en cible."
+        "Première livraison avec une coupure d’environ 45 s. Après correction, la livraison suivante n’a montré aucun échec à la surveillance externe. Retour arrière à vérifier en cible."
       ],
       [
         "T20 · Lecture d’image",
@@ -2036,34 +2036,5 @@ const architecture = {
       ]
     ]
   },
-  "pending": [
-    "01-contexte",
-    "02-conteneurs",
-    "03-composants-api",
-    "04-code",
-    "04-deploiement-gcp",
-    "05-message-prive",
-    "06-reconnexion",
-    "07-profils",
-    "08-compose",
-    "09-interface-react",
-    "10-identite",
-    "11-groupes",
-    "12-donnees-chat",
-    "13-donnees-media",
-    "14-http-identite-groupes",
-    "15-http-flux-appels",
-    "16-standalone",
-    "17-appel-direct",
-    "18-admission-livekit",
-    "19-exploitation",
-    "20-api-locales",
-    "21-ecrans",
-    "22-recette",
-    "23-composants-fastify",
-    "24-code-postgres",
-    "33-contrats-api",
-    "34-schemas-json",
-    "35-temps-reel"
-  ]
+  "pending": []
 };

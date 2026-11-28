@@ -1,18 +1,15 @@
 @startuml
 !include style.iuml
 title Recette de la cible · relevé des 26 au 28 novembre
-salt
-{
-{T
-+Parcours | Observé | À vérifier
-+Accès et messages | Sessions sur les deux VM, 6 WebSocket | Reconnexion contrôlée
-+Appels à deux | Son et vidéo en direct et relayés | Deux réseaux distincts
-+Conférence | Trois participants, retrait, nouvelle salle après arrêt SFU 1 | Quatre et reprise d’une salle active
-+Fichiers et Push | Transfert intègre, refus attendus, Chrome | Expiration, nettoyage et autres navigateurs
-+CD | Approbation, digests, 9 min, coupure environ 45 s | Attente du LB corrigée et retour arrière
-+Supervision | 11 cibles, 4 règles, journaux envoyés | Alerte externe et bucket régional
-+PITR | 14 contrôles de contenu identiques | RPO et RTO
-+Console | Mise en œuvre dans le dépôt | Matrice et parcours en cible
-}
-}
+note as releve
+|= Parcours |= Observé en ligne |= À vérifier |
+| Accès et messages | Sessions sur les deux VM, 6 WebSocket | Reconnexion contrôlée |
+| Appels à deux | Son et vidéo, en direct et par le relais | Deux réseaux distincts |
+| Conférence | Trois participants, retrait, SFU 1 arrêté | Quatre, reprise d'une salle active |
+| Fichiers et Push | Transfert intègre, refus attendus, Chrome | Expiration, nettoyage, autres navigateurs |
+| Livraison | Approbation, digests, aucune coupure détectée après correction | Retour arrière |
+| Supervision | 12 éléments suivis, 4 règles, journaux envoyés | Alerte externe, recherche des journaux |
+| Restauration | 14 contrôles de contenu identiques | RPO et RTO |
+| Console | Anonyme et compte ordinaire refusés | Parcours administrateur, redémarrage réel |
+end note
 @enduml
