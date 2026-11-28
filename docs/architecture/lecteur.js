@@ -41,7 +41,7 @@ const architecture = {
           "id": "22-recette",
           "title": "Recette de production",
           "build": "Le relevé résume les observations des 26 au 28 novembre.",
-          "check": "Suivre les contrôles encore à vérifier, notamment lors de la prochaine livraison.",
+          "check": "Suivre les contrôles encore à vérifier, notamment le retour arrière.",
           "links": [
             [
               "Source PlantUML",
@@ -531,7 +531,7 @@ const architecture = {
       "id": "05-architecture-globale",
       "title": "Architecture en production",
       "build": "Cible en ligne depuis le 27 novembre. Deux zones, SQL à droits limités, relais coturn, conférences et console du webmaster.",
-      "check": "Le relevé fait foi pour les résultats en ligne. La correction d’attente du LB reste à constater après redémarrage en livraison.",
+      "check": "Le relevé fait foi pour les résultats en ligne. La correction d’attente du LB a été constatée à la livraison suivante.",
       "links": [
         [
           "Dossier",
@@ -597,7 +597,7 @@ const architecture = {
       "id": "30-infrastructure",
       "title": "Infrastructure et livraison",
       "build": "Réseau, services managés, zones, pare-feu et chaîne TLS de production.",
-      "check": "Vérifier le routage des journaux, le renouvellement TLS et la prochaine livraison avec redémarrage.",
+      "check": "Vérifier le routage des journaux, le renouvellement TLS et le retour arrière.",
       "links": [
         [
           "Planche Python",
