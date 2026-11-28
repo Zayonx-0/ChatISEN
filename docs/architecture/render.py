@@ -18,7 +18,7 @@ from modules_view import render_modules_view
 from schema import physical_views
 
 GLOBAL_VIEW = "05-architecture-globale"
-DEMO_VIEW = "25-demo-globale"  # board of the demo still running on 25 November
+DEMO_VIEW = "25-demo-globale"  # Archive du 25 novembre
 # Board published before the second review (tag archi-microservices-v1). Frozen, never regenerated.
 FROZEN_VIEW = "26-cible-microservices"
 FROZEN_SHA256 = "55f57a21aaaacc05936643ff2b0f38d39053aa3cfc76eb8c930c8d35bde31d38"
@@ -97,26 +97,12 @@ def check_http_routes(root, openapi):
     http_routes = registered - {("GET", "/ws")}
     if declared != http_routes:
         raise ValueError(f"OpenAPI differs from Fastify routes: {sorted(declared ^ http_routes)}")
-    spec = json.loads((root / "packages/contracts/schemas/openapi.json").read_text(encoding="utf-8"))
-    planned = {(verb.upper(), path) for path, operations in spec["paths"].items() for verb in operations
-               if verb in {"get", "post", "put", "patch", "delete"}}
-    return [f"{verb} {path}" for verb, path in sorted(planned - registered)]
 
 
-def render(cli, plantuml):
-    workspace = Path(__file__).with_name("workspace.dsl")
-    output = workspace.parent / "svg"
-    folder = workspace.parent
-    model = folder / "c4.dsl"
-    details = folder / "details"
+def render_external(cli, plantuml, workspace, output, openapi, migrations, expected, levels):
+    model = workspace.with_name("c4.dsl")
+    details = workspace.parent / "details"
     appendix = details / "vues.dsl"
-    openapi = contracts.load(folder / "api" / "openapi.yaml")
-    asyncapi = contracts.load(folder / "api" / "asyncapi.yaml")
-    contracts.check_openapi(openapi)
-    contracts.check_asyncapi(asyncapi)
-    contract_gaps = check_http_routes(folder.parent.parent, openapi)
-    migrations = {path.name: path.read_text(encoding="utf-8") for path in
-                  sorted((folder.parent.parent / "db" / "migrations").glob("*.sql"))}
     style = (details / "style.iuml").read_text(encoding="utf-8")
     run("bash", str(cli), "validate", "-workspace", str(appendix))
     with TemporaryDirectory(prefix="chatisen-diagrams-") as temp:
@@ -156,23 +142,10 @@ def render(cli, plantuml):
                 raise ValueError(f"Duplicate view key {name}")
             puml.write_text(content, encoding="utf-8")
             sources.append(puml)
-        catalogue = json.loads((folder / "vues.json").read_text(encoding="utf-8"))
-        levels = [view["id"] for view in catalogue[:4]]
-        extras = [view["id"] for view in catalogue[5:]]
-        if ([key[:3] for key in levels] != ["01-", "02-", "03-", "04-"] or catalogue[4]["id"] != GLOBAL_VIEW
-                or extras != [*DRAWN, CONTRACT_VIEW]):
-            raise ValueError("Expected four C4 levels, the global board, then the dedicated views")
-        records = [record for level in catalogue for record in (level, *level["details"])]
-        listed = [record["id"] for record in records]
-        expected = {GLOBAL_VIEW, DEMO_VIEW, FROZEN_VIEW, *DRAWN, *(p.stem for p in sources)}
-        if len(set(listed)) != len(listed) or set(listed) != expected:
+        if {p.stem for p in sources} != expected:
             raise ValueError("The viewer catalogue and the exported view keys must match")
-        for view in records:
-            for label, link in view["links"]:
-                if not link.startswith("https://") and not (folder / link.split("#")[0]).is_file():
-                    raise ValueError(f"{view['id']}: missing source {label}: {link}")
         run("java", "-Djava.awt.headless=true", "-jar", str(plantuml), "-failfast2", "-tsvg", "-charset", "UTF-8", *map(str, sources))
-        # Check the complete offline workspace with freshly rendered images, even on a clean build.
+        # Le workspace référence le SVG du MLD lors de sa validation.
         (work / "svg").mkdir()
         for source in sources:
             (work / "svg" / source.with_suffix(".svg").name).write_bytes(source.with_suffix(".svg").read_bytes())
@@ -189,35 +162,75 @@ def render(cli, plantuml):
         for source in sources:
             svg = source.with_suffix(".svg")
             (output / svg.name).write_bytes(svg.read_bytes())
-        # A classic script works from file:// in Safari and Chromium, without fetch or a local server.
-        requested = {name for record in records for name in record.get("tables", [])}
-        documents = ("infrastructure-gcp.md", "dossier-architecture.md")
-        inventory = "\n".join((folder / name).read_text(encoding="utf-8") for name in documents)
-        contract_tables = {"Routes REST": contracts.rest_table(openapi),
-                           "Topics WebSocket": contracts.topic_table(asyncapi)}
-        tables = inventory_tables(inventory, requested - set(contract_tables))
-        tables.update({name: rows for name, rows in contract_tables.items() if name in requested})
-        presentation = render_global_view()
-        flow_ids = {flow.split()[0] for flow, *_ in tables["Flux de la cible"][1:]}
-        visible_labels = presentation.split("</style>", 1)[1]
-        if set(re.findall(r"\bT\d{2}\b", visible_labels)) != flow_ids:
-            raise ValueError("The global diagram and the inventory must reference the same flows")
-        (output / f"{GLOBAL_VIEW}.svg").write_text(presentation, encoding="utf-8")
-        # The original renderer joins its parts with a plain newline, as it did when it was published.
-        (output / f"{DEMO_VIEW}.svg").write_text(render_demo_view(), encoding="utf-8")
-        for name, draw in DRAWN.items():
-            (output / f"{name}.svg").write_text(draw(), encoding="utf-8")
-        if hashlib.sha256((output / f"{FROZEN_VIEW}.svg").read_bytes()).hexdigest() != FROZEN_SHA256:
-            raise ValueError("The archived microservices board must stay unchanged")
-        viewer_data = {"views": catalogue, "migrations": migrations, "contractGaps": contract_gaps,
-                       "inventory": tables}
-        (folder / "lecteur.js").write_text("const architecture = " + json.dumps(
-            viewer_data, ensure_ascii=False, indent=2) + ";\n", encoding="utf-8")
+
+
+def render(cli=None, plantuml=None):
+    workspace = Path(__file__).with_name("workspace.dsl")
+    output = workspace.parent / "svg"
+    folder = workspace.parent
+    openapi = contracts.load(folder / "api" / "openapi.yaml")
+    asyncapi = contracts.load(folder / "api" / "asyncapi.yaml")
+    contracts.check_openapi(openapi)
+    contracts.check_asyncapi(asyncapi)
+    check_http_routes(folder.parent.parent, openapi)
+    migrations = {path.name: path.read_text(encoding="utf-8") for path in
+                  sorted((folder.parent.parent / "db" / "migrations").glob("*.sql"))}
+    catalogue = json.loads((folder / "vues.json").read_text(encoding="utf-8"))
+    levels = [view["id"] for view in catalogue[:4]]
+    extras = [view["id"] for view in catalogue[5:]]
+    if ([key[:3] for key in levels] != ["01-", "02-", "03-", "04-"] or catalogue[4]["id"] != GLOBAL_VIEW
+            or extras != [*DRAWN, CONTRACT_VIEW]):
+        raise ValueError("Expected four C4 levels, the global board, then the dedicated views")
+    records = [record for level in catalogue for record in (level, *level["details"])]
+    listed = [record["id"] for record in records]
+    drawn = {GLOBAL_VIEW, DEMO_VIEW, FROZEN_VIEW, *DRAWN}
+    if len(set(listed)) != len(listed) or not drawn <= set(listed):
+        raise ValueError("The viewer catalogue must list each diagram once")
+    external = set(listed) - drawn
+    if cli is not None:
+        render_external(cli, plantuml, workspace, output, openapi, migrations, external, levels)
+    elif any(not (output / f"{key}.svg").is_file() for key in external):
+        raise ValueError("Missing SVGs: run the full render first")
+    for view in records:
+        for label, link in view["links"]:
+            if not link.startswith("https://") and not (folder / link.split("#")[0]).is_file():
+                raise ValueError(f"{view['id']}: missing source {label}: {link}")
+    # A classic script works from file:// in Safari and Chromium, without fetch or a local server.
+    requested = {name for record in records for name in record.get("tables", [])}
+    documents = ("infrastructure-gcp.md", "dossier-architecture.md")
+    inventory = "\n".join((folder / name).read_text(encoding="utf-8") for name in documents)
+    contract_tables = {"Routes REST": contracts.rest_table(openapi),
+                       "Topics WebSocket": contracts.topic_table(asyncapi)}
+    tables = inventory_tables(inventory, requested - set(contract_tables))
+    tables.update({name: rows for name, rows in contract_tables.items() if name in requested})
+    presentation = render_global_view()
+    flow_ids = {flow.split()[0] for flow, *_ in tables["Flux de la cible"][1:]}
+    visible_labels = presentation.split("</style>", 1)[1]
+    if set(re.findall(r"\bT\d{2}\b", visible_labels)) != flow_ids:
+        raise ValueError("The global diagram and the inventory must reference the same flows")
+    output.mkdir(exist_ok=True)
+    (output / f"{GLOBAL_VIEW}.svg").write_text(presentation, encoding="utf-8")
+    # The original renderer joins its parts with a plain newline, as it did when it was published.
+    (output / f"{DEMO_VIEW}.svg").write_text(render_demo_view(), encoding="utf-8")
+    for name, draw in DRAWN.items():
+        (output / f"{name}.svg").write_text(draw(), encoding="utf-8")
+    if hashlib.sha256((output / f"{FROZEN_VIEW}.svg").read_bytes()).hexdigest() != FROZEN_SHA256:
+        raise ValueError("The archived microservices board must stay unchanged")
+    viewer_data = {"views": catalogue, "migrations": migrations,
+                   "inventory": tables, "pending": sorted(external) if cli is None else []}
+    (folder / "lecteur.js").write_text("const architecture = " + json.dumps(
+        viewer_data, ensure_ascii=False, indent=2) + ";\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("structurizr_cli", type=Path, help="path to structurizr.sh")
-    parser.add_argument("plantuml_jar", type=Path, help="path to the PlantUML jar")
+    parser.add_argument("--python-only", action="store_true", help="regenerate the Python SVGs and offline reader")
+    parser.add_argument("structurizr_cli", type=Path, nargs="?", help="path to structurizr.sh")
+    parser.add_argument("plantuml_jar", type=Path, nargs="?", help="path to the PlantUML jar")
     args = parser.parse_args()
-    render(args.structurizr_cli.resolve(), args.plantuml_jar.resolve())
+    if args.python_only and not (args.structurizr_cli or args.plantuml_jar):
+        render()
+    elif not args.python_only and args.structurizr_cli and args.plantuml_jar:
+        render(args.structurizr_cli.resolve(), args.plantuml_jar.resolve())
+    else:
+        parser.error("use --python-only or provide both renderer paths")

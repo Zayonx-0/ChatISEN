@@ -3,10 +3,9 @@
 #
 # Extensions propres au projet :
 #   x-module : module propriétaire dans le monolithe modulaire
-#   x-scope  : mvp (obligatoire), mvp-plus (déjà fait en plus), v2 (extension prévue)
-#   x-code   : etat du code au 26/11 -> api (apps/api, PostgreSQL, cible),
-#              demo (serveur standalone en ligne), a-faire
-#   x-today  : route(s) actuelles correspondantes
+#   x-scope  : mvp (obligatoire), mvp-plus (déjà fait en plus), v2 (extension du périmètre)
+#   x-code   : api (apps/api, PostgreSQL, production), demo (profil standalone archivé), a-faire
+#   x-today  : anciennes routes correspondantes
 openapi: 3.1.0
 info:
   title: ChatISEN API
@@ -18,7 +17,7 @@ info:
     Les événements temps réel sont décrits à part dans asyncapi.yaml.
 servers:
   - url: https://ia-pple.isen.fedyna.fr/api/v1
-    description: Origine publique visée
+    description: Origine publique
 security:
   - sessionCookie: []
 tags:
@@ -811,7 +810,7 @@ components:
     Password: { type: string, minLength: 12, maxLength: 128 }
     CallMode: { type: string, enum: [audio, video] }
     CallState: { type: string, enum: [ringing, active, ended] }
-    MemberRole: { type: string, enum: [owner, moderator, member], description: moderator est prévu en V2 }
+    MemberRole: { type: string, enum: [owner, moderator, member], description: moderator peut retirer un membre simple }
     CreateUserRequest:
       type: object
       additionalProperties: false
@@ -1189,7 +1188,7 @@ components:
       properties:
         fileName: { type: string, minLength: 1, maxLength: 255 }
         mediaType: { type: string, enum: [image/png, image/jpeg, application/pdf, text/plain] }
-        size: { type: integer, minimum: 1, maximum: 26214400, description: "Plafond proposé de 25 Mio, à valider" }
+        size: { type: integer, minimum: 1, maximum: 26214400, description: "Plafond de 25 Mio" }
         sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
     File:
       type: object

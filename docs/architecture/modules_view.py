@@ -26,28 +26,28 @@ DEPENDENCIES = {
 MODULES = {
     "messaging": (90, 372, 430, 190, "MVP", "Messagerie",
                   ["Messages, ordre, historique, rattrapage", "Port public : MessageTimeline",
-                   "Schéma SQL : messaging", "Code : apps/api (chat/) et démo"]),
+                   "Schéma SQL : messaging", "Tables : messages"]),
     "quality": (720, 372, 430, 190, "V2 · étude", "Qualité d’appel",
-                ["Mesures getStats(), indicateurs, export", "Port public : QualityReport",
-                 "Schéma SQL : quality", "Code : table seule, aucune route"]),
+                ["Mesures getStats() et synthèse par appel", "Port public : QualityReport",
+                 "Schéma SQL : quality", "Table : samples"]),
     "notifications": (1250, 372, 400, 190, "MVP+", "Notifications",
                       ["Abonnements et envoi Web Push (VAPID)", "Consomme message.created et",
                        "call.invitation depuis l’outbox", "Schéma SQL : notifications",
-                       "Code : démo (push.mjs), pas apps/api"]),
+                       "Port public : PushSubscriptions"]),
     "files": (90, 628, 430, 164, "V2", "Fichiers",
               ["Métadonnées, droits, URL signées", "Port public : FileCatalog",
-               "Schéma SQL : files", "Code : à faire (Object Storage)"]),
+               "Schéma SQL : files", "Objets privés dans Cloud Storage"]),
     "calls": (720, 628, 430, 164, "MVP · conf. V2", "Appels",
               ["Cycle d’appel, signaux, identifiants ICE", "Port public : CallRegistry",
-               "Schéma SQL : calls", "Code : démo (P2P), apps/api (jeton SFU)"]),
+               "Schéma SQL : calls", "Pair-à-pair / coturn et conférences LiveKit"]),
     "groups": (360, 858, 800, 160, "MVP", "Gestion de groupes et contrôle d’accès",
-               ["Conversations privées et de groupe, membres, rôles owner / member (moderator en V2)",
-                "Port public : AccessPolicy.assertMember() · assertRole()",
-                "Schéma SQL : groups        Code : apps/api (chat/group-operations.ts) ; démo : création et retrait"]),
+               ["Conversations privées et de groupe, membres, rôles owner / moderator / member",
+                "Port public : AccessPolicy",
+                "Schéma SQL : groups · conversations, members, creation_commands"]),
     "identity": (360, 1084, 800, 142, "MVP", "Identité et utilisateurs",
-                 ["Comptes, profils, mots de passe Argon2id, sessions, rôle global (admin en V2)",
-                  "Port public : SessionVerifier · UserDirectory",
-                  "Schéma SQL : identity        Code : apps/api (identity/) et démo (scrypt)"]),
+                 ["Comptes, profils, mots de passe Argon2id, sessions, rôle global user ou admin",
+                  "Port public : SessionVerifier · UserDirectory · AuditTrail",
+                  "Schéma SQL : identity · users, sessions, audit_log"]),
     "operations": (1250, 628, 400, 164, "Lot D", "Console du webmaster",
                    ["Vue agrégée par les façades (composition)",
                     "Prometheus privé et appels Compute bornés",
@@ -58,9 +58,7 @@ MODULES = {
 
 def module(name):
     x, y, w, h, scope, title, body = MODULES[name]
-    later = scope.startswith("V2")
-    parts = [rect(x, y, w, h, "#fff9ee" if later else "#ffffff", "#c08a2e" if later else "#3f68c4", 12,
-                  width=1.8, dash="8 5" if later else ""),
+    parts = [rect(x, y, w, h, "#ffffff", "#3f68c4", 12, width=1.8),
              logo("fastify", x + 12, y + 10, 24),
              text(x + 44, y + 28, title, "card"),
              text(x + w - 12, y + 28, scope, "section", "end"),
@@ -71,7 +69,7 @@ def module(name):
 
 def gateway():
     out = [rect(40, 130, 1680, 196, "#eef2fb", "#8d9ad0", 14),
-           text(58, 158, "ADAPTATEURS ENTRANTS DE LA PLATEFORME · ils appellent les modules, jamais l’inverse", "zone")]
+           text(58, 158, "PASSERELLE, ADAPTATEURS ENTRANTS ET TÂCHES DE FOND", "zone")]
     boxes = [
         (58, "nginx", "Passerelle Nginx", ["TLS, limite de débit, taille des requêtes",
                                           "auth_request → /internal/auth/verify",
@@ -80,9 +78,9 @@ def gateway():
                                           "CSRF et origine sur les écritures"]),
         (882, "fastify", "WebSocket /api/v1/ws", ["Contrat asyncapi.yaml", "topics conversation:{id} et user:{id}",
                                                   "heartbeat 30 s · reprise afterSeq"]),
-        (1294, "fastify", "Distributeur d’outbox", ["LISTEN / NOTIFY PostgreSQL",
-                                                    "relit après commit, réessaie",
-                                                    "réveille les 2 réplicas"]),
+        (1294, "fastify", "Consommateurs d’outbox", ["notifications et calls",
+                                                    "LISTEN/NOTIFY et lecture après commit",
+                                                    "reprises en cas d’échec"]),
     ]
     for x, brand, title, body in boxes:
         out += [rect(x, 176, 396, 132, "#ffffff", "#8d9ad0", 10), logo(brand, x + 12, 186, 24),
@@ -108,7 +106,7 @@ def arrows():
 def platform():
     return [rect(40, 1246, 1680, 66, "#eef6f0", "#8bbd9f", 12),
             text(58, 1272, "NOYAU PARTAGÉ platform/ · aucune règle métier, chaque module peut l’utiliser", "zone"),
-            text(58, 1296, "journal d’événements numérotés + outbox (schéma realtime) · pool PostgreSQL · "
+            text(58, 1296, "streams, events, user_events et outbox (schéma realtime) · pool PostgreSQL · "
                            "types des événements · configuration · logs JSON · métriques Prometheus", "micro")]
 
 
@@ -117,9 +115,9 @@ def hexagon():
            text(1768, 160, "ANATOMIE D’UN MODULE · hexagonale", "zone")]
     layers = [
         ("#e9effd", "adapters/in", ["routes REST, handlers WebSocket,", "consommateurs d’événements"]),
-        ("#f4f3fe", "application", ["cas d’usage : EnvoyerMessage,", "RetirerMembre, LancerAppel"]),
+        ("#f4f3fe", "application", ["cas d’usage : publier un message,", "retirer un membre, ouvrir un appel"]),
         ("#fff9e8", "domain", ["règles et objets métier,", "aucun import Fastify ni SQL"]),
-        ("#f4f3fe", "ports/out", ["interfaces : Repository, PushSender,", "MediaServer, ObjectStore"]),
+        ("#f4f3fe", "ports.ts", ["interfaces : AccessPolicy, PushSender,", "MediaServer, ObjectStore"]),
         ("#e9f6ee", "adapters/out", ["SQL du schéma du module, web-push,", "API LiveKit, Cloud Storage"]),
     ]
     for i, (tint, name, body) in enumerate(layers):
@@ -127,7 +125,7 @@ def hexagon():
         out += [rect(1778, y, 464, 92, tint, "#8d9ad0", 10), text(1794, y + 27, name, "mono"),
                 lines(1794, y + 53, body, "small", 21)]
     out += [arrow("M2010 276V306", "web"), arrow("M2010 398V428", "web"),
-            arrow("M2010 520V550", "web"), arrow("M2010 672V642", "data", dashed=True),
+            arrow("M2010 672V642", "data", dashed=True),
             text(2022, 662, "implémente", "micro")]
     return out
 
@@ -143,15 +141,11 @@ def rules():
                 "3. Pour « remonter », un module publie un",
                 "    événement dans l’outbox.",
                 "4. Aucune clé étrangère entre deux schémas.",
-                "5. Contrôle en CI à ajouter : dépendances",
-                "    (cycles interdits) et schémas SQL touchés.",
+                "5. La CI vérifie les façades, les cycles et les",
+                "    schémas SQL utilisés (check-boundaries.mjs).",
                 "",
-                "ÉCART AVEC LE CODE ACTUEL (à refactorer)",
-                "• un seul PostgresRepository pour identité et chat",
-                "• calls/ lit directement les tables des",
-                "    conversations, membres et sessions",
-                "• l’authentification est importée depuis identity/",
-                "• tables et clés étrangères dans un seul schéma",
+                "Les agrégats de la console sont injectés",
+                "dans operations depuis app.ts.",
                 "",
                 "Évolution V3 : un module devient un service",
                 "en gardant son schéma et son contrat.",
@@ -171,11 +165,9 @@ def render_modules_view():
         f"<defs>{markers()}</defs>", stylesheet(),
         rect(0, 0, WIDTH, HEIGHT, "#f6f8fc", radius=0),
         text(40, 56, "Composants et packages · monolithe modulaire Fastify", "title"),
-        text(42, 86, "Une seule application déployée, des modules isolés. Toutes les flèches d’import "
+        text(42, 86, "Huit modules dans une application Fastify. Toutes les flèches d’import "
                      "descendent : le graphe n’a aucun cycle.", "subtitle"),
         arrow("M1750 76H1800", "web"), text(1812, 81, "A → B : A importe le port public de B", "small"),
-        rect(1750, 96, 50, 18, "#fff9ee", "#c08a2e", 4, width=1.6, dash="6 4"),
-        text(1812, 110, "module prévu en V2", "small"),
         text(58, 356, "MODULES MÉTIER modules/ · du plus dépendant (haut) au plus stable (bas)", "zone"),
     ]
     page += gateway()

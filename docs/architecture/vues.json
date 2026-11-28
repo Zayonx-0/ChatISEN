@@ -2,86 +2,53 @@
   {
     "id": "01-contexte",
     "title": "Contexte",
-    "build": "User accède au domaine ISEN. Ops passe par IAP et consulte Grafana. Admin gère IAM et le projet. GitHub Actions lance les livraisons et les fournisseurs Push remettent les notifications.",
-    "check": "Reconnaître les trois rôles et suivre le domaine, le CD et la remise Push jusqu’à leurs cibles.",
+    "build": "ChatISEN est en production depuis le 27 novembre. Quatre rôles distinguent les utilisateurs, le webmaster, l’exploitation et l’administration GCP.",
+    "check": "Les essais en ligne et leurs limites figurent dans le relevé.",
     "links": [
       [
-        "Dossier d’architecture",
+        "Modèle C4",
+        "c4.dsl"
+      ],
+      [
+        "Dossier",
         "dossier-architecture.md"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Recette en ligne",
+        "../etudes/recette-cible.md"
       ]
     ],
     "details": [
       {
         "id": "07-profils",
-        "title": "Annexe · Historique R01 · comparer le banc et le mode Node",
-        "steps": [
-          "git clone https://github.com/Zayonx-0/ChatISEN.git ChatISEN",
-          "cd ChatISEN",
-          "git checkout --detach bf1cd6029de69598c9d0c035b5abeb6dedc06fbd",
-          "# Node 24 et pnpm 10.20.0",
-          "pnpm install --frozen-lockfile",
-          "pnpm typecheck",
-          "pnpm build",
-          "",
-          "# Profil local sur cette machine",
-          "pnpm db:seed",
-          "HOST=127.0.0.1 PORT=3000 COOKIE_SECURE=false CHATISEN_DATA_FILE=./data/chatisen.json pnpm dev",
-          "# Ouvrir http://127.0.0.1:3000/"
-        ],
-        "build": "pnpm dev démarre le serveur Node et son client HTML/JS. La pile R01 assemble le build React, Fastify et PostgreSQL. Le même processus Fastify expose aussi une API historique en mémoire. Choisir le point d’entrée fixe le client, le protocole, les comptes et le stockage.",
-        "check": "Une inscription locale produit une entrée users dans le fichier configuré par CHATISEN_DATA_FILE. Une inscription v1 produit une ligne users dans PostgreSQL. La relecture du compte après redémarrage doit utiliser le même profil.",
+        "title": "Archive · profil standalone",
+        "build": "Le profil Node/JSON de la démo reste reproductible en local. La cible publique utilise React, Fastify et PostgreSQL.",
+        "check": "Utiliser le profil standalone uniquement pour reproduire la démo.",
         "links": [
           [
-            "Commandes de reconstruction",
-            "README.md#reconstruire-le-snapshot"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Entrées pnpm",
-            "../../package.json"
-          ],
-          [
-            "Entrée standalone",
+            "Serveur du profil local",
             "../../apps/standalone/server.mjs"
-          ],
-          [
-            "Entrée Fastify",
-            "../../apps/api/src/server.ts"
           ]
         ],
-        "stepsTitle": "Reconstruire depuis un dossier neuf"
+        "archive": true
       },
       {
         "id": "22-recette",
-        "title": "Annexe · Recette et couverture du sujet",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-          "pnpm db:migrate",
-          "pnpm test",
-          "pnpm test:e2e",
-          "make verify LEVEL=core  # garde J1 encore en échec au commit de référence"
-        ],
-        "build": "Le socle des pages 12 et 17 du sujet comprend comptes, messagerie privée et de groupe, historique, appels audio et vidéo à deux, déploiement et supervision. R01 vise cette réception sur Compose. Le schéma rattache les extensions et les investigations au code et aux essais qui restent à produire.",
-        "check": "Sur le snapshot, pnpm test:e2e couvre les profils de laboratoire. Pour J1, le mandat demande le parcours complet sur une pile HTTPS vierge. make verify LEVEL=core termine volontairement en échec tant que cette recette manque.",
+        "title": "Recette de production",
+        "build": "Le relevé résume les observations des 26 au 28 novembre.",
+        "check": "Suivre les contrôles encore à vérifier, notamment le retour arrière.",
         "links": [
           [
-            "Sujet, pages 12 et 17",
-            "../../ChatISEN - Project Briefing.pdf"
+            "Source PlantUML",
+            "details/22-recette.puml"
           ],
           [
-            "Essais et limites",
-            "../report/journal-des-preuves.md"
-          ],
-          [
-            "Critères J1",
-            "../revisions/R01-socle-j1.md"
-          ],
-          [
-            "Garde de réception",
-            "../../scripts/verify.mjs"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       }
@@ -94,112 +61,84 @@
   {
     "id": "02-conteneurs",
     "title": "Conteneurs",
-    "build": "Le load balancer envoie vers Nginx sur deux VM. Nginx sert React et relaie vers un seul conteneur API, le monolithe modulaire. Cloud SQL persiste. À deux, le média va d’un navigateur à l’autre ; coturn aide ou relaie. Pointillé : V2.",
-    "check": "Vérifier quels conteneurs tournent sur chaque VM, quels ports sont publics et où passe le média.",
+    "build": "Load balancer régional, deux VM Nginx/Fastify, Cloud SQL privé, coturn, deux SFU LiveKit et Memorystore. La supervision et les fichiers sont séparés.",
+    "check": "Vérifier les backends, les digests actifs et les flux de la matrice de pare-feu.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
+        "Modèle C4",
+        "c4.dsl"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Infrastructure GCP",
+        "infrastructure-gcp.md"
+      ],
+      [
+        "Règles Terraform",
+        "../../infra/gcp/firewall.tf"
       ]
     ],
     "details": [
       {
         "id": "04-deploiement-gcp",
-        "title": "Annexe · Démo en service (25 novembre 2026)",
-        "steps": [
-          "curl -fsS https://ia-pple.isen.fedyna.fr/readyz",
-          "curl -fsS https://ia-pple.isen.fedyna.fr/api/config"
-        ],
-        "build": "Une VM Compute Engine à 4 vCPU et 6 Gio héberge Caddy, Node et le disque JSON. Le navigateur exécute le front distribué par Node. Le DNS aboutit directement à l’IPv4 de la VM ; Caddy utilise un seul backend.",
-        "check": "Vérifier la zone europe-west4-a, le VPC default, les sockets de Caddy et le bind de Node sur 127.0.0.1:3000. Contrôler le disque pd-balanced de 10 Go et sa politique quotidienne default-schedule-1 dans les détails du déploiement.",
+        "title": "Déploiement GCP",
+        "build": "Deux zones, VPC à routage régional, sous-réseaux app, média, ops et proxys régionaux.",
+        "check": "Vérifier FW1 à FW7 et le chemin ACME de renouvellement.",
         "links": [
           [
-            "Inventaire vérifié",
-            "infrastructure-gcp.md"
-          ],
-          [
-            "Vue de déploiement",
+            "Sources Structurizr",
             "details/vues.dsl"
           ],
           [
-            "Procédure GCP versionnée",
-            "https://github.com/Zayonx-0/ChatISEN/blob/ab465a31c4eda0ce9290d1168daebd39f29e8e44/ops/gcp/README.md"
+            "Infrastructure GCP",
+            "infrastructure-gcp.md"
           ],
           [
-            "Disponibilité du démonstrateur",
-            "https://ia-pple.isen.fedyna.fr/readyz"
+            "Règles Terraform",
+            "../../infra/gcp/firewall.tf"
           ]
-        ],
-        "tables": [
-          "Placement et points d’entrée",
-          "Règles VPC visibles sur nic0",
-          "Pare-feu et exposition",
-          "Copies du disque en Europe"
         ]
       },
       {
         "id": "08-compose",
-        "title": "Annexe · Assemblage Compose local",
-        "steps": [
-          "# Hôte de recette avec Docker Compose v2, mkcert et Chromium",
-          "make bootstrap",
-          "export R01_COMPOSE_PROJECT=r01-e2e-architecture",
-          "export R01_BASE_URL=https://localhost",
-          "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml config --quiet",
-          "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml up -d --build",
-          "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml ps -a",
-          "pnpm exec playwright test -c tests/e2e/playwright.config.mjs"
-        ],
-        "build": "Docker Engine et Compose v2 assemblent huit services. La base saine débloque migrate, son succès débloque api. Vite compile le client web sous Node.js 24, puis un Nginx interne sert les fichiers. Le Nginx frontal termine le TLS. Le runner GitHub Actions Ubuntu 24.04 contrôle la configuration et exécute les tests avec PostgreSQL 17 et Chromium.",
-        "check": "docker compose config doit réussir. Sur hôte de recette, migrate sort avec 0, la seconde application laisse deux noms de migration, api:3000/readyz indique postgres et le navigateur accepte le certificat de https://localhost. La preuve intégrée reste ouverte.",
+        "title": "Banc Compose local",
+        "build": "Banc distinct avec les services React, Fastify, PostgreSQL, LiveKit, Prometheus et Grafana.",
+        "check": "Utiliser une base de test et des comptes synthétiques.",
         "links": [
+          [
+            "Source PlantUML",
+            "details/08-compose.puml"
+          ],
           [
             "Compose",
             "../../infra/compose/docker-compose.yml"
           ],
           [
-            "Image API",
-            "../../apps/api/Dockerfile"
-          ],
-          [
-            "Image web",
-            "../../apps/web/Dockerfile"
-          ],
-          [
-            "CI GitHub Actions",
+            "CI de contrôle",
             "../../.github/workflows/r01.yml"
-          ],
-          [
-            "Recette HTTPS",
-            "../../tests/e2e/README.md"
           ]
         ]
       },
       {
         "id": "19-exploitation",
-        "title": "Annexe · Banc R01 · Sondes, métriques et Grafana",
-        "build": "Démarrer Prometheus avec prometheus.yml et Grafana avec le datasource et les deux panneaux versionnés. Le frontal relaie /metrics et /healthz dans la configuration locale. /readyz se teste directement auprès de l’API. L’indicateur de messages est alimenté par le parcours historique.",
-        "check": "Dans une pile jetable, une indisponibilité de PostgreSQL doit faire passer /readyz interne à 503. Vérifier up du job chatisen-api et une variation de requêtes sur la fenêtre de test. Les messages et connexions v1 demandent encore leur instrumentation et une capture du tableau.",
+        "title": "Livraison et exploitation",
+        "build": "Approbation, migration puis canari APP-A. Le CD vérifie le backend du LB et le point public pendant 90 s avant APP-B.",
+        "check": "Attente du LB, retour arrière et recherche de journaux dans le bucket régional à vérifier en cible.",
         "links": [
           [
-            "Registre et métriques",
-            "../../apps/api/src/metrics.ts"
+            "Source PlantUML",
+            "details/19-exploitation.puml"
           ],
           [
-            "Scrape Prometheus",
-            "../../ops/monitoring/prometheus.yml"
+            "Livraison par zone",
+            "../../infra/gcp/cd/deploy.sh"
           ],
           [
-            "Datasource",
-            "../../ops/monitoring/grafana/provisioning/datasources/datasource.yml"
+            "Procédures GCP",
+            "../../infra/gcp/README.md"
           ],
           [
-            "Requêtes Grafana",
-            "../../ops/monitoring/grafana/provisioning/dashboards/chatisen.json"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       }
@@ -211,230 +150,190 @@
   },
   {
     "id": "03-composants-api",
-    "title": "Composants",
-    "build": "Les adaptateurs REST et WebSocket appellent les modules. Chaque module n’importe que des modules plus bas. Le noyau partagé porte le journal et l’outbox.",
-    "check": "Suivre un message : auth_request, module messaging, droit vérifié par groups, journal, puis diffusion WebSocket.",
+    "title": "Composants du monolithe",
+    "build": "Huit modules Fastify. Chaque module passe par les façades publiques et possède son schéma SQL. operations est assemblé dans app.ts.",
+    "check": "Exécuter node scripts/check-boundaries.mjs et les tests de contrat.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
+        "Modèle C4",
+        "c4.dsl"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Composition Fastify",
+        "../../apps/api/src/app.ts"
+      ],
+      [
+        "OpenAPI",
+        "api/openapi.yaml"
+      ],
+      [
+        "AsyncAPI",
+        "api/asyncapi.yaml"
+      ],
+      [
+        "CI de contrôle",
+        "../../.github/workflows/r01.yml"
       ]
     ],
     "details": [
       {
         "id": "16-standalone",
-        "title": "Annexe · Serveur local, JSON et notifications",
-        "steps": [
-          "# Chromium Playwright installé",
-          "pnpm exec playwright test tests/e2e/standalone.spec.ts",
-          "node --test tests/security/standalone-realtime.test.mjs"
-        ],
-        "build": "Le client JS demande tous les fils, s’y abonne par WS et rafraîchit la liste et les appels entrants toutes les 3 s. Un message dans un autre fil déclenche compteur et notification. L’alerte système nécessite une permission et un onglet masqué. SSE est offert aux autres clients. En HTTP de développement, le cookie est chatisen.",
-        "check": "Bob ouvre le fil de Charlie. Un message d’Alice doit créer un indicateur non lu et une notification dans la page. Un nouveau direct doit apparaître sans recharger. Après redémarrage avec le même fichier JSON, la session encore valide retrouve le message.",
+        "title": "Archive · serveur Node et fichier JSON",
+        "build": "Chemin interne du profil historique, qui reste disponible avec pnpm dev.",
+        "check": "La démo du 25 novembre est arrêtée.",
         "links": [
           [
-            "Routage et stockage JSON",
+            "Sources Structurizr",
+            "details/vues.dsl"
+          ],
+          [
+            "Serveur du profil local",
             "../../apps/standalone/server.mjs"
-          ],
-          [
-            "Client et notifications",
-            "../../apps/web/public/app.js"
-          ],
-          [
-            "Tests WS et SSE",
-            "../../tests/security/standalone-realtime.test.mjs"
-          ],
-          [
-            "Tests navigateur",
-            "../../tests/e2e/standalone.spec.ts"
           ]
         ],
-        "tables": [
-          "Services et responsabilités"
-        ]
+        "archive": true
       },
       {
         "id": "17-appel-direct",
-        "title": "Annexe · Appel WebRTC entre deux pairs",
-        "steps": [
-          "# Chromium Playwright installé, appareils et permissions synthétiques dans le test",
-          "pnpm exec playwright test tests/e2e/standalone.spec.ts -g 'notifications et appels'"
-        ],
-        "build": "Sur le banc local bf1cd60, l’offre, la réponse et les candidats ICE transitent par HTTP puis par la socket distante. Les pistes passent directement entre navigateurs et iceServers est vide. Le profil GCP ajoute un serveur STUN fourni par GET /api/config.",
-        "check": "E22 utilise deux sessions avec périphériques synthétiques. Observer bytesReceived audio et framesDecoded vidéo strictement positifs des deux côtés, puis mute, caméra, refus et raccrochage. La traversée de réseaux distincts reste à éprouver.",
+        "title": "Appel à deux et relais TURN",
+        "build": "REST vers calls, signal ciblé par WebSocket puis média WebRTC direct ou relayé par coturn.",
+        "check": "Direct et relais observés avec des pistes simulées sur un poste. Deux réseaux distincts à vérifier.",
         "links": [
           [
-            "Client WebRTC",
-            "../../apps/web/public/app.js"
+            "Source PlantUML",
+            "details/17-appel-direct.puml"
           ],
           [
-            "Signalisation et états",
-            "../../apps/standalone/server.mjs"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Mesures sur les deux pairs",
-            "../../tests/e2e/standalone.spec.ts"
-          ],
-          [
-            "Preuves E22 à E24",
-            "../report/journal-des-preuves.md#e22--notifications-et-appels-directs-sur-le-profil-local"
-          ],
-          [
-            "Résultat CI E24",
-            "../report/preuves/45583168142/extrait.txt"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       },
       {
         "id": "23-composants-fastify",
-        "title": "Annexe · Banc R01 · Composants Fastify · recette Compose R01",
-        "build": "server.ts oriente les requêtes vers identité, conversations, abonnements et admission d’appel. L’identité reste intégrée à Fastify. Conversations, groupes et temps réel partagent le repository PostgreSQL et les contrôles d’appartenance.",
-        "check": "Avec PostgreSQL migré, GET /api/v1/me sans cookie répond 401 et les écritures restent disponibles après recréation du pool. L’admission LiveKit est expérimentale et répond 503 avec la configuration par défaut.",
+        "title": "Adaptateurs Fastify",
+        "build": "Racine de composition, adaptateurs par module, WebSocket et journal du noyau.",
+        "check": "Contrôler les imports, le montage des routes et les schémas utilisés.",
         "links": [
           [
-            "Montage des modules",
-            "../../apps/api/src/server.ts"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Pool et transactions",
-            "../../apps/api/src/repositories/postgres.ts"
+            "Composition Fastify",
+            "../../apps/api/src/app.ts"
           ],
           [
-            "Tests du repository",
-            "../../tests/integration/c/postgres-repository.test.ts"
+            "CI de contrôle",
+            "../../.github/workflows/r01.yml"
           ]
         ]
       },
       {
         "id": "09-interface-react",
-        "title": "Annexe · Banc R01 · Navigation et état React",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-          "pnpm db:migrate",
-          "pnpm exec playwright test tests/e2e/chat.spec.ts"
-        ],
-        "build": "App et Auth sont dans main.tsx. Après /me, React charge les pages de conversations puis leurs détails. La sélection charge l’historique et ouvre une seule socket. Chaque fil conserve son brouillon et sa commande en attente en mémoire. La sélection la plus récente prévaut sur les réponses HTTP tardives.",
-        "check": "Deux sessions échangent, Bob change de fil, retrouve l’historique et peut revenir à la liste à 390 px. Un envoi réessayé avec le même texte réutilise clientId. L’interface React au SHA repère ne comporte aucun bouton d’appel.",
+        "title": "Client React",
+        "build": "Le client charge son profil, s’abonne au fil et charge les interfaces de média et d’administration à la demande selon le parcours.",
+        "check": "Exercer le parcours ordinateur et téléphone sur un banc.",
         "links": [
           [
-            "App, Auth et accès réseau",
+            "Sources Structurizr",
+            "details/vues.dsl"
+          ],
+          [
+            "Client React",
             "../../apps/web/src/main.tsx"
-          ],
-          [
-            "CSS React",
-            "../../apps/web/src/styles.css"
-          ],
-          [
-            "Test Playwright v1",
-            "../../tests/e2e/chat.spec.ts"
           ]
         ]
       },
       {
         "id": "21-ecrans",
-        "title": "Annexe · Banc R01 · Écrans ordinateur et mobile",
-        "build": "Reproduire le formulaire de session, la liste des contacts, le fil et le composeur. React crée un groupe depuis un contact et demande son titre. Standalone ajoute les contrôles de notification et la fenêtre d’appel. La maquette situe les commandes, les feuilles de style donnent leurs valeurs exactes.",
-        "check": "À 390 px, React alterne liste et fil par le bouton de retour. Standalone garde la liste au-dessus du fil. Sur un appel local entrant, Bob voit Accepter et Refuser. Après acceptation vidéo, les commandes micro, caméra et raccrochage sont disponibles.",
+        "title": "Écrans et console du webmaster",
+        "build": "Authentification, conversation, pièces jointes, appels et /administration pour le rôle global admin.",
+        "check": "Vérifier la matrice du §15 et les parcours mobile et ordinateur.",
         "links": [
           [
-            "Styles exacts React",
-            "../../apps/web/src/styles.css"
+            "Source PlantUML",
+            "details/21-ecrans.puml"
           ],
           [
-            "HTML et CSS standalone",
-            "../../apps/web/public/index.html"
+            "Client React",
+            "../../apps/web/src/main.tsx"
           ],
           [
-            "États du client local",
-            "../../apps/web/public/app.js"
+            "Console du webmaster",
+            "../../apps/api/src/modules/operations/application.ts"
           ],
           [
-            "Recette locale",
-            "../../tests/e2e/standalone.spec.ts"
+            "Dossier",
+            "dossier-architecture.md"
           ]
         ]
       },
       {
         "id": "10-identite",
-        "title": "Annexe · Banc R01 · Connexion et révocation",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test tests/integration/identity/postgres-identity.test.ts"
-        ],
-        "build": "L’identité est locale à Fastify. Le mot de passe est traité par argon2, le cookie transporte le jeton opaque et la base conserve son empreinte. Le CSRF est un HMAC du jeton de session. Inscription et connexion exigent la même origine. Une mutation authentifiée ajoute le contrôle CSRF.",
-        "check": "Inscription 201 et cookie sécurisé, handle dupliqué 409, session reconnue après nouveau pool, mauvaise origine ou CSRF 403, déconnexion 204 puis relecture du cookie révoqué 401.",
+        "title": "Session et révocation",
+        "build": "Cookie opaque, empreinte SHA-256, Argon2id, vérification Nginx et CSRF sur les écritures authentifiées.",
+        "check": "Session et révocation observées sur les deux VM.",
         "links": [
           [
-            "Routes d’identité",
-            "../../apps/api/src/identity/postgres-routes.ts"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Argon2id et CSRF",
-            "../../apps/api/src/security.ts"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Test identité",
-            "../../tests/integration/identity/postgres-identity.test.ts"
-          ],
-          [
-            "Choix face à Keycloak",
-            "../adr/001-choix.md"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       },
       {
         "id": "11-groupes",
-        "title": "Annexe · Banc R01 · Propriété et membres d’un groupe",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test tests/integration/chat/postgres-chat.test.ts"
-        ],
-        "build": "Le groupe démarre avec un owner et entre 1 et 99 autres membres. Le verrou de commande garantit une création unique. Les mutations suivantes prennent les verrous dans l’ordre conversation puis membre et consignent leur événement dans la même transaction.",
-        "check": "Créer deux fois simultanément avec la même clé donne 201 et 200 pour le même ID. Modifier le titre de la commande répétée donne 409. Transférer la propriété, quitter puis faire quitter le dernier owner ferme le groupe. Ève reçoit 404.",
+        "title": "Propriété et membres",
+        "build": "owner, moderator et member. Retrait journalisé et éviction d’une conférence par calls.",
+        "check": "Vérifier la matrice des droits et les signaux de changement.",
         "links": [
           [
-            "Règles de groupe",
-            "../../apps/api/src/chat/group-operations.ts"
+            "Source PlantUML",
+            "details/11-groupes.puml"
           ],
           [
-            "Création idempotente",
-            "../../apps/api/src/repositories/postgres.ts"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Tests de rôles et conflits",
-            "../../tests/integration/chat/postgres-chat.test.ts"
+            "AsyncAPI",
+            "api/asyncapi.yaml"
+          ],
+          [
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       },
       {
         "id": "18-admission-livekit",
-        "title": "Annexe · Banc R01 · Admission de salle LiveKit",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test --test-concurrency=1 tests/security/livekit-token.test.ts tests/integration/calls/postgres-calls.test.ts"
-        ],
-        "build": "Les trois commandes expérimentales exigent CHATISEN_EXPERIMENTAL_CALLS=true dans le processus API. L’identité média unit l’UUID utilisateur à l’UUID session. Le serveur signe un JWT qui autorise une seule salle. Le client React au SHA repère ne consomme pas ce jeton.",
-        "check": "Sur le banc d’injection, vérifier signature HS256, room, sub, exp ≤ 300 s et expiration de session. Un tiers reçoit 404 et un nouvel accès après logout reçoit 401. Une piste distante et la coupure d’un participant SFU exigent un essai distinct sur LiveKit.",
+        "title": "Admission LiveKit",
+        "build": "Jeton limité à 60 s, signalisation via Nginx, média vers un des deux SFU.",
+        "check": "Trois participants et retrait observés. Quatre participants et reprise d’une salle active à vérifier.",
         "links": [
           [
-            "Admission et signature",
-            "../../apps/api/src/calls/postgres-routes.ts"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Test de signature",
-            "../../tests/security/livekit-token.test.ts"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Test avec PostgreSQL",
-            "../../tests/integration/calls/postgres-calls.test.ts"
-          ],
-          [
-            "Preuve E19",
-            "../report/journal-des-preuves.md#e19--admission-média-expérimentale-et-contrôles-associés"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       }
@@ -445,329 +344,241 @@
   },
   {
     "id": "04-code",
-    "title": "Données · MLD",
-    "build": "Un schéma PostgreSQL par module. Les clés étrangères restent à l’intérieur d’un schéma ; entre modules, des références par UUID.",
-    "check": "Comparer aux migrations actuelles (annexes SQL), qui utilisent encore un schéma unique.",
+    "title": "Modèle logique SQL",
+    "build": "PostgreSQL 17. Huit schémas de modules, realtime pour le noyau et public pour les migrations.",
+    "check": "Les UUID traversent les schémas sans clé étrangère. Le SQL affiché est celui des migrations versionnées.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
+        "Source PlantUML",
+        "details/04-code.puml"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Générateur des vues physiques",
+        "schema.py"
+      ],
+      [
+        "Migrations",
+        "../../db/migrations/007_operations.sql"
       ]
     ],
     "details": [
       {
         "id": "24-code-postgres",
-        "title": "Annexe · Banc R01 · transaction PostgreSQL",
-        "build": "Le composant PostgresRepository valide l’appartenance, verrouille le fil puis son membre, et écrit journal et message dans la même transaction. Chaque requête transporte un clientId choisi par React. Le serveur WebSocket relit le journal après le curseur et le client fusionne par ID. Les cartes de code, les schémas SQL et les deux séquences permettent de reproduire ce parcours.",
-        "check": "Un premier envoi répond 201. La même commande répond 200 avec le même ID et n’incrémente la séquence qu’une fois. Un autre texte avec la même clé répond 409. Après coupure, vérifier la livraison de chaque message manqué dans l’ordre, une seule fois.",
+        "title": "Transaction PostgreSQL",
+        "build": "Séquence, message, journal et outbox dans une seule transaction.",
+        "check": "Renvoi sans doublon observé. Concurrence en cible à vérifier.",
         "links": [
           [
-            "Écriture et transaction",
-            "../../apps/api/src/repositories/postgres.ts"
+            "Source PlantUML",
+            "details/24-code-postgres.puml"
           ],
           [
-            "Route et MessageDto",
-            "../../apps/api/src/chat/postgres-routes.ts"
+            "Composition Fastify",
+            "../../apps/api/src/app.ts"
           ],
           [
-            "Lecture du journal",
-            "../../apps/api/src/chat/postgres-websocket.ts"
-          ],
-          [
-            "Migration du socle",
-            "../../db/migrations/001_initial.sql"
-          ],
-          [
-            "Test de concurrence et rollback",
-            "../../tests/integration/c/postgres-repository.test.ts"
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       },
       {
         "id": "05-message-prive",
-        "title": "Annexe · Banc R01 · Envoi d’un message privé",
-        "wire": [
-          "Alice → HTTP POST /api/v1/conversations/10000000-0000-4000-8000-000000000001/messages",
-          "Origin: https://localhost",
-          "Cookie: __Host-chatisen=<session d’Alice>",
-          "X-CSRF-Token: <csrfToken reçu au login>",
-          "Content-Type: application/json",
-          "{\n  \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n  \"text\": \"Bonjour Bob\"\n}",
-          "",
-          "HTTP 201 puis 200 si Alice répète à l’identique",
-          "{\n  \"id\": \"40000000-0000-4000-8000-000000000004\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n  \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n  \"createdAt\": \"2026-11-25T09:00:00.000Z\",\n  \"text\": \"Bonjour Bob\"\n}",
-          "",
-          "Serveur → Bob déjà abonné, après lecture du journal",
-          "{\n  \"v\": 1,\n  \"type\": \"event\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"at\": \"2026-11-25T09:00:00.000Z\",\n  \"event\": \"message.created\",\n  \"data\": {\n    \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n    \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n    \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n    \"text\": \"Bonjour Bob\",\n    \"id\": \"40000000-0000-4000-8000-000000000004\"\n  }\n}"
-        ],
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test --test-concurrency=1 tests/integration/c/postgres-repository.test.ts tests/integration/chat/postgres-chat.test.ts"
-        ],
-        "build": "Alice et Bob exécutent le même client React. Alice poste le message, Bob est déjà abonné. Le commit rend le message durable. La réponse HTTP et la notification PostgreSQL peuvent parvenir dans les deux ordres. NOTIFY transporte conversationId et seq, le contenu est relu dans le journal.",
-        "check": "Même clientId et même texte donnent le même ID avec 201 puis 200. Un texte différent donne 409. Les compteurs en base montrent un seul message, un seul événement et une seule progression de last_seq.",
+        "title": "Envoi d’un message privé",
+        "build": "Un client écrit en REST. L’autre reçoit message.created sur le topic de la conversation.",
+        "check": "Six connexions ont reçu un message derrière le load balancer lors d’un essai.",
         "links": [
           [
-            "Transaction appendMessage",
-            "../../apps/api/src/repositories/postgres.ts"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Ordre et concurrence",
-            "../../tests/integration/c/postgres-repository.test.ts"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Envoi dans Chromium",
-            "../../tests/e2e/chat.spec.ts"
+            "AsyncAPI",
+            "api/asyncapi.yaml"
+          ],
+          [
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ]
       },
       {
         "id": "06-reconnexion",
-        "title": "Annexe · Banc R01 · Rattrapage après coupure",
-        "wire": [
-          "Après Upgrade /api/v1/ws avec Origin et cookie valides, sur un direct dont last_seq=1",
-          "Serveur → Bob   {\"v\":1,\"type\":\"ready\",\"heartbeatSeconds\":30}",
-          "Bob → serveur   {\"v\":1,\"type\":\"subscribe\",\"conversationId\":\"10000000-0000-4000-8000-000000000001\",\"afterSeq\":\"0\"}",
-          "Serveur → Bob   {\"v\":1,\"type\":\"subscribed\",\"conversationId\":\"10000000-0000-4000-8000-000000000001\",\"snapshotSeq\":\"1\"}",
-          "Serveur → Bob",
-          "{\n  \"v\": 1,\n  \"type\": \"event\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"at\": \"2026-11-25T09:00:00.000Z\",\n  \"event\": \"message.created\",\n  \"data\": {\n    \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n    \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n    \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n    \"text\": \"Bonjour Bob\",\n    \"id\": \"40000000-0000-4000-8000-000000000004\"\n  }\n}",
-          "",
-          "Nouvelle souscription après livraison de cet événement",
-          "{\n  \"v\": 1,\n  \"type\": \"subscribe\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"afterSeq\": \"1\"\n}",
-          "Si last_seq vaut encore 1, aucun event supplémentaire."
-        ],
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-          "pnpm db:migrate",
-          "pnpm exec playwright test tests/e2e/chat.spec.ts"
-        ],
-        "build": "Bob reprend après sa dernière séquence. Le serveur draine le journal par pages de 100, sur signal PostgreSQL ou au réveil périodique. Il revérifie la session et le membre avant chaque livraison. GET /events est disponible séparément. Le client React traite les événements lors du réabonnement.",
-        "check": "Couper Bob 15 secondes, envoyer 20 messages, rétablir le réseau. Chacun doit réapparaître exactement une fois. Avec une session révoquée ou un membre retiré, aucun contenu du fil ne doit être livré au prochain contrôle.",
+        "title": "Reprise après coupure",
+        "build": "WebSocket à la même origine, reprise après afterSeq et acquittement du dernier événement appliqué.",
+        "check": "Coupure et reprise sans trou à vérifier en ligne.",
         "links": [
           [
-            "Abonnements et rattrapage",
-            "../../apps/api/src/chat/postgres-websocket.ts"
+            "Sources Structurizr",
+            "details/vues.dsl"
           ],
           [
-            "Tests WS PostgreSQL",
-            "../../tests/integration/chat/postgres-websocket.test.ts"
+            "WebSocket",
+            "../../apps/api/src/platform/websocket.ts"
           ],
           [
-            "Parcours de coupure",
-            "../../tests/e2e/chat.spec.ts"
+            "AsyncAPI",
+            "api/asyncapi.yaml"
           ]
         ]
       },
       {
         "id": "14-http-identite-groupes",
-        "title": "Annexe · Banc R01 · HTTP des comptes et groupes",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test --test-concurrency=1 tests/integration/identity/postgres-identity.test.ts tests/integration/chat/postgres-chat.test.ts"
-        ],
-        "build": "La planche répertorie les handlers montés. Utiliser les enveloppes exactes, y compris la différence entre {user: Profil} à la connexion et Profil à la racine pour /me. La lecture d’un groupe vérifie l’appartenance. La modification de ses membres vérifie aussi le rôle.",
-        "check": "Valider les réponses du serveur contre les schémas. À la création concurrente d’un direct Alice↔Bob, obtenir un 201 et un 200 pour un ID identique. La liste ne doit révéler à Ève aucun de leurs fils.",
+        "title": "HTTP · Comptes et groupes",
+        "build": "Inscription et connexion publiques limitées. Conversations et groupes sous session et CSRF selon le verbe.",
+        "check": "Vérifier les réponses 401 et 429, puis la matrice des droits.",
         "links": [
           [
-            "Handlers d’identité",
-            "../../apps/api/src/identity/postgres-routes.ts"
+            "Source PlantUML",
+            "details/14-http-identite-groupes.puml"
           ],
           [
-            "Handlers de conversation",
-            "../../apps/api/src/chat/postgres-routes.ts"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Schémas HTTP",
-            "../../packages/contracts/schemas/http.json"
-          ],
-          [
-            "Tests de contrat",
-            "../../tests/integration/chat/postgres-chat.test.ts"
+            "CI de contrôle",
+            "../../.github/workflows/r01.yml"
           ]
         ]
       },
       {
         "id": "15-http-flux-appels",
-        "title": "Annexe · Banc R01 · HTTP des messages, WS et média",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "node --import tsx --test --test-concurrency=1 tests/contract/contract.test.mjs tests/integration/chat/postgres-websocket.test.ts tests/integration/calls/postgres-calls.test.ts"
-        ],
-        "build": "Le serveur v1 transporte seq en chaîne, distingue les deux sens de pagination et retourne les erreurs sous {code,message,requestId}. La génération compare les deux planches HTTP aux handlers Fastify. Les opérations OpenAPI encore à raccorder sont listées ci-dessous.",
-        "check": "Lire 125 messages en trois pages de 50, sans doublon. Relire les événements après 100 doit rendre les 25 derniers dans l’essai dédié. Un tiers reçoit 404. En mode par défaut, une demande de création d’appel v1 reçoit 503.",
+        "title": "HTTP · Messages et appels",
+        "build": "REST pour les commandes, WebSocket pour les événements, WebRTC pour le média.",
+        "check": "Comparer les opérations et trames aux contrats.",
         "links": [
           [
-            "Contrat prévu OpenAPI",
-            "../../packages/contracts/schemas/openapi.json"
+            "Source PlantUML",
+            "details/15-http-flux-appels.puml"
           ],
           [
-            "Schémas WS",
-            "../../packages/contracts/schemas/ws.json"
+            "OpenAPI",
+            "api/openapi.yaml"
           ],
           [
-            "Handlers WS",
-            "../../apps/api/src/chat/postgres-websocket.ts"
-          ],
-          [
-            "Tests appels",
-            "../../tests/integration/calls/postgres-calls.test.ts"
+            "AsyncAPI",
+            "api/asyncapi.yaml"
           ]
-        ],
-        "contract": true
+        ]
       },
       {
         "id": "12-donnees-chat",
-        "title": "Annexe · Banc R01 · Schéma SQL de la messagerie",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "pnpm db:migrate",
-          "psql \"$DATABASE_URL\" -c 'SELECT id FROM _chatisen_migrations ORDER BY id'",
-          "node --import tsx --test tests/integration/c/postgres-repository.test.ts"
-        ],
-        "build": "Les colonnes, types, clés et liens sont tirés du DDL. La paire triée d’un direct ouvert est unique. Un index partiel autorise un seul owner actif par groupe. Chaque message référence son événement par (conversation_id,seq). Le trigger transmet sur chatisen_conversation_events le fil et sa séquence après commit.",
-        "check": "Sur une base jetable, node db/migrate.mjs applique les deux fichiers une première fois, puis first/second permettent de constater qu’au second passage applied est vide. Les retries concurrents créent un message et un événement, et le rollback ne consomme aucune séquence.",
-        "sql": true,
+        "title": "MLD · Identité, messagerie et exploitation",
+        "build": "Colonnes et clés des schémas identity, groups, messaging, realtime, operations et public.",
+        "check": "Comparer avec les migrations, dont la 007 pour le verrou de redémarrage.",
         "links": [
           [
-            "Migration du socle",
-            "../../db/migrations/001_initial.sql"
+            "Générateur",
+            "schema.py"
           ],
           [
-            "Migration des commandes",
-            "../../db/migrations/002_group_commands.sql"
-          ],
-          [
-            "Runner effectif",
-            "../../db/migrate.mjs"
-          ],
-          [
-            "Test de transaction",
-            "../../tests/integration/c/postgres-repository.test.ts"
+            "Migrations",
+            "../../db/migrations/007_operations.sql"
           ]
-        ]
+        ],
+        "sql": true
       },
       {
         "id": "13-donnees-media",
-        "title": "Annexe · Banc R01 · Schéma SQL des appels et fichiers",
-        "steps": [
-          "# DATABASE_URL doit viser une base PostgreSQL jetable",
-          "pnpm db:migrate",
-          "node --import tsx --test tests/integration/calls/postgres-calls.test.ts"
-        ],
-        "build": "Le module expérimental écrit calls et call_participants. Le schéma prévoit aussi attachments, media_jobs, webhook_receipts et quality_samples. Ces tables existent dès la migration. Le traitement des jobs, l’ingestion des webhooks et le dépôt de fichiers ou de mesures en v1 restent à raccorder.",
-        "check": "La migration doit créer ces six tables. L’admission d’un membre crée ou actualise un participant invited lié à sa session. Un deuxième appel ouvert dans le même fil est refusé. Le DDL fixe le plafond de fichier à 5 242 880 octets.",
-        "sql": true,
+        "title": "MLD · Appels, fichiers, qualité et notifications",
+        "build": "Colonnes et clés des schémas calls, files, quality et notifications.",
+        "check": "Les octets des fichiers sont stockés dans Cloud Storage et liés à un message par leur fiche.",
         "links": [
           [
-            "DDL exact",
-            "../../db/migrations/001_initial.sql"
+            "Générateur",
+            "schema.py"
           ],
           [
-            "Écritures d’admission",
-            "../../apps/api/src/calls/postgres-routes.ts"
-          ],
-          [
-            "Test d’appels PostgreSQL",
-            "../../tests/integration/calls/postgres-calls.test.ts"
+            "Fichiers",
+            "../../apps/api/src/modules/files/application.ts"
           ]
-        ]
+        ],
+        "sql": true
       },
       {
         "id": "20-api-locales",
-        "title": "Annexe · API standalone et API historique",
-        "steps": [
-          "node --import tsx --test --test-concurrency=1 tests/security/standalone-realtime.test.mjs tests/security/fastify-realtime.test.ts"
-        ],
-        "build": "Le navigateur standalone utilise /api. Le serveur Fastify expose également un /api historique, avec d’autres règles d’identité, de message et d’appel. Le tableau indique, route par route, le comportement de chaque processus. En local, fixer CHATISEN_DATA_FILE permet de réutiliser le fichier du seed.",
-        "check": "Sur le standalone, créer un direct déjà existant rend 200 et son ID initial. Un signal d’appel accepté est livré à la session du pair par WS. Sur Fastify historique, le jeton renvoyé contient le préfixe demo. et ses Maps repartent vides au redémarrage.",
+        "title": "Production, banc et profil local",
+        "build": "L’entrée publique sert /api/v1. Le banc Compose et le profil Node/JSON sont deux façons de travailler en local.",
+        "check": "Choisir le banc correspondant à la recette.",
         "links": [
           [
-            "Serveur JSON",
+            "Source PlantUML",
+            "details/20-api-locales.puml"
+          ],
+          [
+            "OpenAPI",
+            "api/openapi.yaml"
+          ],
+          [
+            "Serveur du profil local",
             "../../apps/standalone/server.mjs"
-          ],
-          [
-            "Serveur historique",
-            "../../apps/api/src/server.ts"
-          ],
-          [
-            "Maps et clés",
-            "../../apps/api/src/store.ts"
-          ],
-          [
-            "Test des accès historiques",
-            "../../tests/security/fastify-realtime.test.ts"
           ]
         ]
       }
     ],
     "tables": [
       "Modules et propriété des données"
-    ]
+    ],
+    "sql": true
   },
   {
     "id": "05-architecture-globale",
-    "title": "Architecture globale",
-    "build": "Planche de synthèse de la cible v2. Trait plein : MVP. Orange pointillé : V2. Le bandeau du bas rattache chaque attendu du sujet à une brique et à son état réel.",
-    "check": "Montrer l’implantation, suivre un message puis un appel à deux, expliquer le CD, les SPOF et la couverture du sujet. Les 22 échanges sont détaillés ci-dessous.",
+    "title": "Architecture en production",
+    "build": "Cible en ligne depuis le 27 novembre. Deux zones, SQL à droits limités, relais coturn, conférences et console du webmaster.",
+    "check": "Le relevé fait foi pour les résultats en ligne. La correction d’attente du LB a été constatée à la livraison suivante.",
     "links": [
       [
-        "Dossier d’architecture",
+        "Dossier",
         "dossier-architecture.md"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
-      ],
-      [
-        "Démo de départ",
+        "Infrastructure GCP",
         "infrastructure-gcp.md"
       ],
       [
-        "Banc PostgreSQL et Compose",
-        "../../infra/compose/docker-compose.yml"
+        "Recette en ligne",
+        "../etudes/recette-cible.md"
       ]
-    ],
-    "stepsTitle": "Fil conducteur de soutenance",
-    "steps": [
-      "1. T01–T04 · Même application, deux sessions : DNS, HTTPS, load balancer, Nginx qui sert React et /sw.js.",
-      "2. T05–T09 · Un monolithe modulaire. Session vérifiée à la passerelle, droit dans le fil, transaction, WebSocket.",
-      "3. T10–T12 · Appel à deux : signalisation par le serveur, média en direct, coturn pour STUN et TURN.",
-      "4. T14–T15 · Onglet fermé : Web Push par le fournisseur du navigateur, pas par la WebSocket.",
-      "5. T16–T21 · IAP, Grafana, journaux, CI vers le registre, CD vers GCP, sauvegardes.",
-      "6. T13 et T22 · V2 : conférence par SFU, fichiers vers l’Object Storage.",
-      "7. Couverture du sujet : ce qui est en ligne, ce qui est codé, ce qui reste à faire."
     ],
     "details": [
       {
         "id": "26-cible-microservices",
-        "title": "Annexe · Version précédente : découpage en microservices (trajectoire V3)",
-        "build": "Planche publiée avant la seconde revue, conservée à l’identique (tag archi-microservices-v1). Elle montre le découpage vers lequel les modules pourront évoluer.",
-        "check": "Ne pas la présenter comme l’architecture retenue. Elle sert à expliquer l’évolution possible.",
+        "title": "Archive · cible microservices V1",
+        "build": "Planche figée de la conception à quatre microservices.",
+        "check": "La proposition est conservée dans le tag archi-microservices-v1.",
         "links": [
           [
-            "Trajectoire dans le dossier",
-            "dossier-architecture.md#10-disponibilité-et-montée-en-charge"
+            "Tag",
+            "https://github.com/Zayonx-0/ChatISEN/tree/archi-microservices-v1"
           ]
-        ]
+        ],
+        "archive": true
       },
       {
         "id": "25-demo-globale",
-        "title": "Annexe · Planche de la démo en service (25 novembre 2026)",
-        "build": "La planche d’origine, conservée telle quelle : une VM Compute Engine, Caddy, le serveur Node, le fichier JSON et le STUN public de Google.",
-        "check": "Sert de point de départ pour expliquer chaque changement vers la cible. Les flux F01 à F17 gardent leur numérotation.",
+        "title": "Archive · démo du 25 novembre 2026",
+        "build": "Planche de l’ancienne démo, alors sur une VM unique, avec Caddy, Node et JSON. La démo est arrêtée.",
+        "check": "La production actuelle est décrite dans la vue 5 et l’inventaire GCP.",
         "links": [
           [
-            "Inventaire GCP de la démo",
+            "Code de la planche",
+            "global_view_demo.py"
+          ],
+          [
+            "Infrastructure GCP",
             "infrastructure-gcp.md"
+          ],
+          [
+            "Recette en ligne",
+            "../etudes/recette-cible.md"
           ]
         ],
-        "tables": [
-          "Flux nommés"
-        ]
+        "archive": true
       }
     ],
     "tables": [
@@ -783,135 +594,143 @@
   },
   {
     "id": "30-infrastructure",
-    "title": "Infrastructure et déploiement",
-    "build": "Réseau, VM, conteneurs Docker Compose, services managés, supervision, pare-feu et chaîne TLS.",
-    "check": "Pour chaque flèche : port, chiffrement et règle de pare-feu. Nommer le SPOF restant.",
+    "title": "Infrastructure et livraison",
+    "build": "Réseau, services managés, zones, pare-feu et chaîne TLS de production.",
+    "check": "Vérifier le routage des journaux, le renouvellement TLS et le retour arrière.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
+        "Planche Python",
+        "infra_view.py"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Infrastructure GCP",
+        "infrastructure-gcp.md"
       ],
       [
-        "TLS et PKI",
-        "dossier-architecture.md#9-tls-et-pki"
+        "Règles Terraform",
+        "../../infra/gcp/firewall.tf"
+      ],
+      [
+        "Livraison par zone",
+        "../../infra/gcp/cd/deploy.sh"
       ]
     ],
-    "details": [],
     "tables": [
       "Composants et placement",
       "Pare-feu de la cible",
       "Points de défaillance uniques"
-    ]
+    ],
+    "details": []
   },
   {
     "id": "31-modules",
     "title": "Modules et dépendances",
-    "build": "Diagramme de packages du monolithe : adaptateurs entrants, modules par profondeur de dépendance, noyau partagé et anatomie hexagonale. Le rendu échoue si le graphe contient un cycle.",
-    "check": "Toutes les flèches descendent. Citer la dette du code actuel et la règle « pas de SQL sur le schéma d’un autre module ».",
+    "build": "Découpage hexagonal de huit modules et services fournis via façades. La console assemble les agrégats dans app.ts.",
+    "check": "Contrôler les frontières des modules avec le script du dépôt.",
     "links": [
       [
-        "Dossier d’architecture",
+        "Planche Python",
+        "modules_view.py"
+      ],
+      [
+        "Composition Fastify",
+        "../../apps/api/src/app.ts"
+      ],
+      [
+        "Dossier",
         "dossier-architecture.md"
-      ],
-      [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
-      ],
-      [
-        "Décision d’origine (ADR 001)",
-        "../adr/001-choix.md"
-      ],
-      [
-        "Code actuel",
-        "../../apps/api/src/server.ts"
       ]
     ],
-    "details": [],
     "tables": [
       "Modules et propriété des données",
       "Choix techniques justifiés"
-    ]
+    ],
+    "details": []
   },
   {
     "id": "32-mcd",
-    "title": "MCD (Merise)",
-    "build": "Modèle conceptuel : entités, associations porteuses d’attributs et cardinalités (min,max). Les tables techniques sont dans le MLD.",
-    "check": "Lire chaque association dans les deux sens. Une conversation privée est une conversation à deux membres.",
+    "title": "Modèle conceptuel Merise",
+    "build": "Entités métier, cardinalités et associations, avec le journal dans le noyau realtime.",
+    "check": "Comparer au MLD pour les tables techniques, le journal d’audit et le verrou de la console.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
+        "Planche Python",
+        "mcd_view.py"
       ],
       [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
+        "Migrations",
+        "../../db/migrations/007_operations.sql"
+      ],
+      [
+        "Dossier",
+        "dossier-architecture.md"
       ]
     ],
-    "details": [],
     "tables": [
       "Modules et propriété des données"
-    ]
+    ],
+    "details": []
   },
   {
     "id": "33-contrats-api",
-    "title": "Contrats REST et temps réel",
-    "build": "Vue UML générée depuis openapi.yaml. Les tableaux viennent d’openapi.yaml et d’asyncapi.yaml, avec l’état du code pour chaque ligne.",
-    "check": "Prendre une ressource : verbe, schéma, erreurs. Prendre un topic : sens, message, reprise.",
+    "title": "Contrats REST et WebSocket",
+    "build": "Contrats OpenAPI 3.1 et AsyncAPI 3.0. Les tableaux sont générés depuis les contrats du dépôt.",
+    "check": "Comparer à Fastify, à la passerelle et aux trames WebSocket.",
     "links": [
       [
-        "Dossier d’architecture",
-        "dossier-architecture.md"
-      ],
-      [
-        "Retours de la 2e revue",
-        "dossier-architecture.md#retours-de-la-deuxième-revue"
-      ],
-      [
-        "Contrat REST · OpenAPI 3.1",
+        "OpenAPI",
         "api/openapi.yaml"
       ],
       [
-        "Contrat WebSocket · AsyncAPI 3.0",
+        "AsyncAPI",
         "api/asyncapi.yaml"
+      ],
+      [
+        "CI de contrôle",
+        "../../.github/workflows/r01.yml"
       ]
-    ],
-    "tables": [
-      "Routes REST",
-      "Topics WebSocket"
     ],
     "details": [
       {
         "id": "34-schemas-json",
-        "title": "Annexe · Schémas JSON de l’API (UML)",
-        "build": "Classes générées depuis components.schemas du contrat REST.",
-        "check": "Chaque corps de requête et de réponse du contrat a son schéma.",
+        "title": "Schémas JSON OpenAPI",
+        "build": "Schémas de corps de requêtes et réponses issus de components.schemas.",
+        "check": "Contrôler les références, les champs requis et les erreurs.",
         "links": [
           [
-            "Contrat REST",
+            "OpenAPI",
             "api/openapi.yaml"
+          ],
+          [
+            "Générateur",
+            "contracts.py"
           ]
         ]
       },
       {
         "id": "35-temps-reel",
-        "title": "Annexe · Séquence : WebSocket, reprise et Web Push",
-        "build": "Abonnement avec curseur, envoi par REST, diffusion, coupure et reprise, puis notification quand l’onglet est fermé.",
-        "check": "Distinguer les deux canaux : la notification ne passe pas par la WebSocket.",
+        "title": "Temps réel sur une WebSocket",
+        "build": "Topics conversation et user, signaux et reconnexion afterSeq.",
+        "check": "Vérifier le contrat AsyncAPI et les parcours de reprise.",
         "links": [
           [
-            "Contrat WebSocket",
+            "Source PlantUML",
+            "details/35-temps-reel.puml"
+          ],
+          [
+            "AsyncAPI",
             "api/asyncapi.yaml"
           ],
           [
-            "Service worker",
-            "../../apps/web/public/sw.js"
+            "WebSocket",
+            "../../apps/api/src/platform/websocket.ts"
           ]
         ]
       }
+    ],
+    "tables": [
+      "Routes REST",
+      "Topics WebSocket"
     ]
   }
 ]

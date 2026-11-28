@@ -3,86 +3,53 @@ const architecture = {
     {
       "id": "01-contexte",
       "title": "Contexte",
-      "build": "User accède au domaine ISEN. Ops passe par IAP et consulte Grafana. Admin gère IAM et le projet. GitHub Actions lance les livraisons et les fournisseurs Push remettent les notifications.",
-      "check": "Reconnaître les trois rôles et suivre le domaine, le CD et la remise Push jusqu’à leurs cibles.",
+      "build": "ChatISEN est en production depuis le 27 novembre. Quatre rôles distinguent les utilisateurs, le webmaster, l’exploitation et l’administration GCP.",
+      "check": "Les essais en ligne et leurs limites figurent dans le relevé.",
       "links": [
         [
-          "Dossier d’architecture",
+          "Modèle C4",
+          "c4.dsl"
+        ],
+        [
+          "Dossier",
           "dossier-architecture.md"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Recette en ligne",
+          "../etudes/recette-cible.md"
         ]
       ],
       "details": [
         {
           "id": "07-profils",
-          "title": "Annexe · Historique R01 · comparer le banc et le mode Node",
-          "steps": [
-            "git clone https://github.com/Zayonx-0/ChatISEN.git ChatISEN",
-            "cd ChatISEN",
-            "git checkout --detach bf1cd6029de69598c9d0c035b5abeb6dedc06fbd",
-            "# Node 24 et pnpm 10.20.0",
-            "pnpm install --frozen-lockfile",
-            "pnpm typecheck",
-            "pnpm build",
-            "",
-            "# Profil local sur cette machine",
-            "pnpm db:seed",
-            "HOST=127.0.0.1 PORT=3000 COOKIE_SECURE=false CHATISEN_DATA_FILE=./data/chatisen.json pnpm dev",
-            "# Ouvrir http://127.0.0.1:3000/"
-          ],
-          "build": "pnpm dev démarre le serveur Node et son client HTML/JS. La pile R01 assemble le build React, Fastify et PostgreSQL. Le même processus Fastify expose aussi une API historique en mémoire. Choisir le point d’entrée fixe le client, le protocole, les comptes et le stockage.",
-          "check": "Une inscription locale produit une entrée users dans le fichier configuré par CHATISEN_DATA_FILE. Une inscription v1 produit une ligne users dans PostgreSQL. La relecture du compte après redémarrage doit utiliser le même profil.",
+          "title": "Archive · profil standalone",
+          "build": "Le profil Node/JSON de la démo reste reproductible en local. La cible publique utilise React, Fastify et PostgreSQL.",
+          "check": "Utiliser le profil standalone uniquement pour reproduire la démo.",
           "links": [
             [
-              "Commandes de reconstruction",
-              "README.md#reconstruire-le-snapshot"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Entrées pnpm",
-              "../../package.json"
-            ],
-            [
-              "Entrée standalone",
+              "Serveur du profil local",
               "../../apps/standalone/server.mjs"
-            ],
-            [
-              "Entrée Fastify",
-              "../../apps/api/src/server.ts"
             ]
           ],
-          "stepsTitle": "Reconstruire depuis un dossier neuf"
+          "archive": true
         },
         {
           "id": "22-recette",
-          "title": "Annexe · Recette et couverture du sujet",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-            "pnpm db:migrate",
-            "pnpm test",
-            "pnpm test:e2e",
-            "make verify LEVEL=core  # garde J1 encore en échec au commit de référence"
-          ],
-          "build": "Le socle des pages 12 et 17 du sujet comprend comptes, messagerie privée et de groupe, historique, appels audio et vidéo à deux, déploiement et supervision. R01 vise cette réception sur Compose. Le schéma rattache les extensions et les investigations au code et aux essais qui restent à produire.",
-          "check": "Sur le snapshot, pnpm test:e2e couvre les profils de laboratoire. Pour J1, le mandat demande le parcours complet sur une pile HTTPS vierge. make verify LEVEL=core termine volontairement en échec tant que cette recette manque.",
+          "title": "Recette de production",
+          "build": "Le relevé résume les observations des 26 au 28 novembre.",
+          "check": "Suivre les contrôles encore à vérifier, notamment le retour arrière.",
           "links": [
             [
-              "Sujet, pages 12 et 17",
-              "../../ChatISEN - Project Briefing.pdf"
+              "Source PlantUML",
+              "details/22-recette.puml"
             ],
             [
-              "Essais et limites",
-              "../report/journal-des-preuves.md"
-            ],
-            [
-              "Critères J1",
-              "../revisions/R01-socle-j1.md"
-            ],
-            [
-              "Garde de réception",
-              "../../scripts/verify.mjs"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         }
@@ -95,112 +62,84 @@ const architecture = {
     {
       "id": "02-conteneurs",
       "title": "Conteneurs",
-      "build": "Le load balancer envoie vers Nginx sur deux VM. Nginx sert React et relaie vers un seul conteneur API, le monolithe modulaire. Cloud SQL persiste. À deux, le média va d’un navigateur à l’autre ; coturn aide ou relaie. Pointillé : V2.",
-      "check": "Vérifier quels conteneurs tournent sur chaque VM, quels ports sont publics et où passe le média.",
+      "build": "Load balancer régional, deux VM Nginx/Fastify, Cloud SQL privé, coturn, deux SFU LiveKit et Memorystore. La supervision et les fichiers sont séparés.",
+      "check": "Vérifier les backends, les digests actifs et les flux de la matrice de pare-feu.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
+          "Modèle C4",
+          "c4.dsl"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Infrastructure GCP",
+          "infrastructure-gcp.md"
+        ],
+        [
+          "Règles Terraform",
+          "../../infra/gcp/firewall.tf"
         ]
       ],
       "details": [
         {
           "id": "04-deploiement-gcp",
-          "title": "Annexe · Démo en service (25 novembre 2026)",
-          "steps": [
-            "curl -fsS https://ia-pple.isen.fedyna.fr/readyz",
-            "curl -fsS https://ia-pple.isen.fedyna.fr/api/config"
-          ],
-          "build": "Une VM Compute Engine à 4 vCPU et 6 Gio héberge Caddy, Node et le disque JSON. Le navigateur exécute le front distribué par Node. Le DNS aboutit directement à l’IPv4 de la VM ; Caddy utilise un seul backend.",
-          "check": "Vérifier la zone europe-west4-a, le VPC default, les sockets de Caddy et le bind de Node sur 127.0.0.1:3000. Contrôler le disque pd-balanced de 10 Go et sa politique quotidienne default-schedule-1 dans les détails du déploiement.",
+          "title": "Déploiement GCP",
+          "build": "Deux zones, VPC à routage régional, sous-réseaux app, média, ops et proxys régionaux.",
+          "check": "Vérifier FW1 à FW7 et le chemin ACME de renouvellement.",
           "links": [
             [
-              "Inventaire vérifié",
-              "infrastructure-gcp.md"
-            ],
-            [
-              "Vue de déploiement",
+              "Sources Structurizr",
               "details/vues.dsl"
             ],
             [
-              "Procédure GCP versionnée",
-              "https://github.com/Zayonx-0/ChatISEN/blob/ab465a31c4eda0ce9290d1168daebd39f29e8e44/ops/gcp/README.md"
+              "Infrastructure GCP",
+              "infrastructure-gcp.md"
             ],
             [
-              "Disponibilité du démonstrateur",
-              "https://ia-pple.isen.fedyna.fr/readyz"
+              "Règles Terraform",
+              "../../infra/gcp/firewall.tf"
             ]
-          ],
-          "tables": [
-            "Placement et points d’entrée",
-            "Règles VPC visibles sur nic0",
-            "Pare-feu et exposition",
-            "Copies du disque en Europe"
           ]
         },
         {
           "id": "08-compose",
-          "title": "Annexe · Assemblage Compose local",
-          "steps": [
-            "# Hôte de recette avec Docker Compose v2, mkcert et Chromium",
-            "make bootstrap",
-            "export R01_COMPOSE_PROJECT=r01-e2e-architecture",
-            "export R01_BASE_URL=https://localhost",
-            "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml config --quiet",
-            "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml up -d --build",
-            "docker compose -p \"$R01_COMPOSE_PROJECT\" -f infra/compose/docker-compose.yml ps -a",
-            "pnpm exec playwright test -c tests/e2e/playwright.config.mjs"
-          ],
-          "build": "Docker Engine et Compose v2 assemblent huit services. La base saine débloque migrate, son succès débloque api. Vite compile le client web sous Node.js 24, puis un Nginx interne sert les fichiers. Le Nginx frontal termine le TLS. Le runner GitHub Actions Ubuntu 24.04 contrôle la configuration et exécute les tests avec PostgreSQL 17 et Chromium.",
-          "check": "docker compose config doit réussir. Sur hôte de recette, migrate sort avec 0, la seconde application laisse deux noms de migration, api:3000/readyz indique postgres et le navigateur accepte le certificat de https://localhost. La preuve intégrée reste ouverte.",
+          "title": "Banc Compose local",
+          "build": "Banc distinct avec les services React, Fastify, PostgreSQL, LiveKit, Prometheus et Grafana.",
+          "check": "Utiliser une base de test et des comptes synthétiques.",
           "links": [
+            [
+              "Source PlantUML",
+              "details/08-compose.puml"
+            ],
             [
               "Compose",
               "../../infra/compose/docker-compose.yml"
             ],
             [
-              "Image API",
-              "../../apps/api/Dockerfile"
-            ],
-            [
-              "Image web",
-              "../../apps/web/Dockerfile"
-            ],
-            [
-              "CI GitHub Actions",
+              "CI de contrôle",
               "../../.github/workflows/r01.yml"
-            ],
-            [
-              "Recette HTTPS",
-              "../../tests/e2e/README.md"
             ]
           ]
         },
         {
           "id": "19-exploitation",
-          "title": "Annexe · Banc R01 · Sondes, métriques et Grafana",
-          "build": "Démarrer Prometheus avec prometheus.yml et Grafana avec le datasource et les deux panneaux versionnés. Le frontal relaie /metrics et /healthz dans la configuration locale. /readyz se teste directement auprès de l’API. L’indicateur de messages est alimenté par le parcours historique.",
-          "check": "Dans une pile jetable, une indisponibilité de PostgreSQL doit faire passer /readyz interne à 503. Vérifier up du job chatisen-api et une variation de requêtes sur la fenêtre de test. Les messages et connexions v1 demandent encore leur instrumentation et une capture du tableau.",
+          "title": "Livraison et exploitation",
+          "build": "Approbation, migration puis canari APP-A. Le CD vérifie le backend du LB et le point public pendant 90 s avant APP-B.",
+          "check": "Attente du LB, retour arrière et recherche de journaux dans le bucket régional à vérifier en cible.",
           "links": [
             [
-              "Registre et métriques",
-              "../../apps/api/src/metrics.ts"
+              "Source PlantUML",
+              "details/19-exploitation.puml"
             ],
             [
-              "Scrape Prometheus",
-              "../../ops/monitoring/prometheus.yml"
+              "Livraison par zone",
+              "../../infra/gcp/cd/deploy.sh"
             ],
             [
-              "Datasource",
-              "../../ops/monitoring/grafana/provisioning/datasources/datasource.yml"
+              "Procédures GCP",
+              "../../infra/gcp/README.md"
             ],
             [
-              "Requêtes Grafana",
-              "../../ops/monitoring/grafana/provisioning/dashboards/chatisen.json"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         }
@@ -212,230 +151,190 @@ const architecture = {
     },
     {
       "id": "03-composants-api",
-      "title": "Composants",
-      "build": "Les adaptateurs REST et WebSocket appellent les modules. Chaque module n’importe que des modules plus bas. Le noyau partagé porte le journal et l’outbox.",
-      "check": "Suivre un message : auth_request, module messaging, droit vérifié par groups, journal, puis diffusion WebSocket.",
+      "title": "Composants du monolithe",
+      "build": "Huit modules Fastify. Chaque module passe par les façades publiques et possède son schéma SQL. operations est assemblé dans app.ts.",
+      "check": "Exécuter node scripts/check-boundaries.mjs et les tests de contrat.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
+          "Modèle C4",
+          "c4.dsl"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Composition Fastify",
+          "../../apps/api/src/app.ts"
+        ],
+        [
+          "OpenAPI",
+          "api/openapi.yaml"
+        ],
+        [
+          "AsyncAPI",
+          "api/asyncapi.yaml"
+        ],
+        [
+          "CI de contrôle",
+          "../../.github/workflows/r01.yml"
         ]
       ],
       "details": [
         {
           "id": "16-standalone",
-          "title": "Annexe · Serveur local, JSON et notifications",
-          "steps": [
-            "# Chromium Playwright installé",
-            "pnpm exec playwright test tests/e2e/standalone.spec.ts",
-            "node --test tests/security/standalone-realtime.test.mjs"
-          ],
-          "build": "Le client JS demande tous les fils, s’y abonne par WS et rafraîchit la liste et les appels entrants toutes les 3 s. Un message dans un autre fil déclenche compteur et notification. L’alerte système nécessite une permission et un onglet masqué. SSE est offert aux autres clients. En HTTP de développement, le cookie est chatisen.",
-          "check": "Bob ouvre le fil de Charlie. Un message d’Alice doit créer un indicateur non lu et une notification dans la page. Un nouveau direct doit apparaître sans recharger. Après redémarrage avec le même fichier JSON, la session encore valide retrouve le message.",
+          "title": "Archive · serveur Node et fichier JSON",
+          "build": "Chemin interne du profil historique, qui reste disponible avec pnpm dev.",
+          "check": "La démo du 25 novembre est arrêtée.",
           "links": [
             [
-              "Routage et stockage JSON",
+              "Sources Structurizr",
+              "details/vues.dsl"
+            ],
+            [
+              "Serveur du profil local",
               "../../apps/standalone/server.mjs"
-            ],
-            [
-              "Client et notifications",
-              "../../apps/web/public/app.js"
-            ],
-            [
-              "Tests WS et SSE",
-              "../../tests/security/standalone-realtime.test.mjs"
-            ],
-            [
-              "Tests navigateur",
-              "../../tests/e2e/standalone.spec.ts"
             ]
           ],
-          "tables": [
-            "Services et responsabilités"
-          ]
+          "archive": true
         },
         {
           "id": "17-appel-direct",
-          "title": "Annexe · Appel WebRTC entre deux pairs",
-          "steps": [
-            "# Chromium Playwright installé, appareils et permissions synthétiques dans le test",
-            "pnpm exec playwright test tests/e2e/standalone.spec.ts -g 'notifications et appels'"
-          ],
-          "build": "Sur le banc local bf1cd60, l’offre, la réponse et les candidats ICE transitent par HTTP puis par la socket distante. Les pistes passent directement entre navigateurs et iceServers est vide. Le profil GCP ajoute un serveur STUN fourni par GET /api/config.",
-          "check": "E22 utilise deux sessions avec périphériques synthétiques. Observer bytesReceived audio et framesDecoded vidéo strictement positifs des deux côtés, puis mute, caméra, refus et raccrochage. La traversée de réseaux distincts reste à éprouver.",
+          "title": "Appel à deux et relais TURN",
+          "build": "REST vers calls, signal ciblé par WebSocket puis média WebRTC direct ou relayé par coturn.",
+          "check": "Direct et relais observés avec des pistes simulées sur un poste. Deux réseaux distincts à vérifier.",
           "links": [
             [
-              "Client WebRTC",
-              "../../apps/web/public/app.js"
+              "Source PlantUML",
+              "details/17-appel-direct.puml"
             ],
             [
-              "Signalisation et états",
-              "../../apps/standalone/server.mjs"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Mesures sur les deux pairs",
-              "../../tests/e2e/standalone.spec.ts"
-            ],
-            [
-              "Preuves E22 à E24",
-              "../report/journal-des-preuves.md#e22--notifications-et-appels-directs-sur-le-profil-local"
-            ],
-            [
-              "Résultat CI E24",
-              "../report/preuves/45583168142/extrait.txt"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         },
         {
           "id": "23-composants-fastify",
-          "title": "Annexe · Banc R01 · Composants Fastify · recette Compose R01",
-          "build": "server.ts oriente les requêtes vers identité, conversations, abonnements et admission d’appel. L’identité reste intégrée à Fastify. Conversations, groupes et temps réel partagent le repository PostgreSQL et les contrôles d’appartenance.",
-          "check": "Avec PostgreSQL migré, GET /api/v1/me sans cookie répond 401 et les écritures restent disponibles après recréation du pool. L’admission LiveKit est expérimentale et répond 503 avec la configuration par défaut.",
+          "title": "Adaptateurs Fastify",
+          "build": "Racine de composition, adaptateurs par module, WebSocket et journal du noyau.",
+          "check": "Contrôler les imports, le montage des routes et les schémas utilisés.",
           "links": [
             [
-              "Montage des modules",
-              "../../apps/api/src/server.ts"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Pool et transactions",
-              "../../apps/api/src/repositories/postgres.ts"
+              "Composition Fastify",
+              "../../apps/api/src/app.ts"
             ],
             [
-              "Tests du repository",
-              "../../tests/integration/c/postgres-repository.test.ts"
+              "CI de contrôle",
+              "../../.github/workflows/r01.yml"
             ]
           ]
         },
         {
           "id": "09-interface-react",
-          "title": "Annexe · Banc R01 · Navigation et état React",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-            "pnpm db:migrate",
-            "pnpm exec playwright test tests/e2e/chat.spec.ts"
-          ],
-          "build": "App et Auth sont dans main.tsx. Après /me, React charge les pages de conversations puis leurs détails. La sélection charge l’historique et ouvre une seule socket. Chaque fil conserve son brouillon et sa commande en attente en mémoire. La sélection la plus récente prévaut sur les réponses HTTP tardives.",
-          "check": "Deux sessions échangent, Bob change de fil, retrouve l’historique et peut revenir à la liste à 390 px. Un envoi réessayé avec le même texte réutilise clientId. L’interface React au SHA repère ne comporte aucun bouton d’appel.",
+          "title": "Client React",
+          "build": "Le client charge son profil, s’abonne au fil et charge les interfaces de média et d’administration à la demande selon le parcours.",
+          "check": "Exercer le parcours ordinateur et téléphone sur un banc.",
           "links": [
             [
-              "App, Auth et accès réseau",
+              "Sources Structurizr",
+              "details/vues.dsl"
+            ],
+            [
+              "Client React",
               "../../apps/web/src/main.tsx"
-            ],
-            [
-              "CSS React",
-              "../../apps/web/src/styles.css"
-            ],
-            [
-              "Test Playwright v1",
-              "../../tests/e2e/chat.spec.ts"
             ]
           ]
         },
         {
           "id": "21-ecrans",
-          "title": "Annexe · Banc R01 · Écrans ordinateur et mobile",
-          "build": "Reproduire le formulaire de session, la liste des contacts, le fil et le composeur. React crée un groupe depuis un contact et demande son titre. Standalone ajoute les contrôles de notification et la fenêtre d’appel. La maquette situe les commandes, les feuilles de style donnent leurs valeurs exactes.",
-          "check": "À 390 px, React alterne liste et fil par le bouton de retour. Standalone garde la liste au-dessus du fil. Sur un appel local entrant, Bob voit Accepter et Refuser. Après acceptation vidéo, les commandes micro, caméra et raccrochage sont disponibles.",
+          "title": "Écrans et console du webmaster",
+          "build": "Authentification, conversation, pièces jointes, appels et /administration pour le rôle global admin.",
+          "check": "Vérifier la matrice du §15 et les parcours mobile et ordinateur.",
           "links": [
             [
-              "Styles exacts React",
-              "../../apps/web/src/styles.css"
+              "Source PlantUML",
+              "details/21-ecrans.puml"
             ],
             [
-              "HTML et CSS standalone",
-              "../../apps/web/public/index.html"
+              "Client React",
+              "../../apps/web/src/main.tsx"
             ],
             [
-              "États du client local",
-              "../../apps/web/public/app.js"
+              "Console du webmaster",
+              "../../apps/api/src/modules/operations/application.ts"
             ],
             [
-              "Recette locale",
-              "../../tests/e2e/standalone.spec.ts"
+              "Dossier",
+              "dossier-architecture.md"
             ]
           ]
         },
         {
           "id": "10-identite",
-          "title": "Annexe · Banc R01 · Connexion et révocation",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test tests/integration/identity/postgres-identity.test.ts"
-          ],
-          "build": "L’identité est locale à Fastify. Le mot de passe est traité par argon2, le cookie transporte le jeton opaque et la base conserve son empreinte. Le CSRF est un HMAC du jeton de session. Inscription et connexion exigent la même origine. Une mutation authentifiée ajoute le contrôle CSRF.",
-          "check": "Inscription 201 et cookie sécurisé, handle dupliqué 409, session reconnue après nouveau pool, mauvaise origine ou CSRF 403, déconnexion 204 puis relecture du cookie révoqué 401.",
+          "title": "Session et révocation",
+          "build": "Cookie opaque, empreinte SHA-256, Argon2id, vérification Nginx et CSRF sur les écritures authentifiées.",
+          "check": "Session et révocation observées sur les deux VM.",
           "links": [
             [
-              "Routes d’identité",
-              "../../apps/api/src/identity/postgres-routes.ts"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Argon2id et CSRF",
-              "../../apps/api/src/security.ts"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Test identité",
-              "../../tests/integration/identity/postgres-identity.test.ts"
-            ],
-            [
-              "Choix face à Keycloak",
-              "../adr/001-choix.md"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         },
         {
           "id": "11-groupes",
-          "title": "Annexe · Banc R01 · Propriété et membres d’un groupe",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test tests/integration/chat/postgres-chat.test.ts"
-          ],
-          "build": "Le groupe démarre avec un owner et entre 1 et 99 autres membres. Le verrou de commande garantit une création unique. Les mutations suivantes prennent les verrous dans l’ordre conversation puis membre et consignent leur événement dans la même transaction.",
-          "check": "Créer deux fois simultanément avec la même clé donne 201 et 200 pour le même ID. Modifier le titre de la commande répétée donne 409. Transférer la propriété, quitter puis faire quitter le dernier owner ferme le groupe. Ève reçoit 404.",
+          "title": "Propriété et membres",
+          "build": "owner, moderator et member. Retrait journalisé et éviction d’une conférence par calls.",
+          "check": "Vérifier la matrice des droits et les signaux de changement.",
           "links": [
             [
-              "Règles de groupe",
-              "../../apps/api/src/chat/group-operations.ts"
+              "Source PlantUML",
+              "details/11-groupes.puml"
             ],
             [
-              "Création idempotente",
-              "../../apps/api/src/repositories/postgres.ts"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Tests de rôles et conflits",
-              "../../tests/integration/chat/postgres-chat.test.ts"
+              "AsyncAPI",
+              "api/asyncapi.yaml"
+            ],
+            [
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         },
         {
           "id": "18-admission-livekit",
-          "title": "Annexe · Banc R01 · Admission de salle LiveKit",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test --test-concurrency=1 tests/security/livekit-token.test.ts tests/integration/calls/postgres-calls.test.ts"
-          ],
-          "build": "Les trois commandes expérimentales exigent CHATISEN_EXPERIMENTAL_CALLS=true dans le processus API. L’identité média unit l’UUID utilisateur à l’UUID session. Le serveur signe un JWT qui autorise une seule salle. Le client React au SHA repère ne consomme pas ce jeton.",
-          "check": "Sur le banc d’injection, vérifier signature HS256, room, sub, exp ≤ 300 s et expiration de session. Un tiers reçoit 404 et un nouvel accès après logout reçoit 401. Une piste distante et la coupure d’un participant SFU exigent un essai distinct sur LiveKit.",
+          "title": "Admission LiveKit",
+          "build": "Jeton limité à 60 s, signalisation via Nginx, média vers un des deux SFU.",
+          "check": "Trois participants et retrait observés. Quatre participants et reprise d’une salle active à vérifier.",
           "links": [
             [
-              "Admission et signature",
-              "../../apps/api/src/calls/postgres-routes.ts"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Test de signature",
-              "../../tests/security/livekit-token.test.ts"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Test avec PostgreSQL",
-              "../../tests/integration/calls/postgres-calls.test.ts"
-            ],
-            [
-              "Preuve E19",
-              "../report/journal-des-preuves.md#e19--admission-média-expérimentale-et-contrôles-associés"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         }
@@ -446,329 +345,241 @@ const architecture = {
     },
     {
       "id": "04-code",
-      "title": "Données · MLD",
-      "build": "Un schéma PostgreSQL par module. Les clés étrangères restent à l’intérieur d’un schéma ; entre modules, des références par UUID.",
-      "check": "Comparer aux migrations actuelles (annexes SQL), qui utilisent encore un schéma unique.",
+      "title": "Modèle logique SQL",
+      "build": "PostgreSQL 17. Huit schémas de modules, realtime pour le noyau et public pour les migrations.",
+      "check": "Les UUID traversent les schémas sans clé étrangère. Le SQL affiché est celui des migrations versionnées.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
+          "Source PlantUML",
+          "details/04-code.puml"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Générateur des vues physiques",
+          "schema.py"
+        ],
+        [
+          "Migrations",
+          "../../db/migrations/007_operations.sql"
         ]
       ],
       "details": [
         {
           "id": "24-code-postgres",
-          "title": "Annexe · Banc R01 · transaction PostgreSQL",
-          "build": "Le composant PostgresRepository valide l’appartenance, verrouille le fil puis son membre, et écrit journal et message dans la même transaction. Chaque requête transporte un clientId choisi par React. Le serveur WebSocket relit le journal après le curseur et le client fusionne par ID. Les cartes de code, les schémas SQL et les deux séquences permettent de reproduire ce parcours.",
-          "check": "Un premier envoi répond 201. La même commande répond 200 avec le même ID et n’incrémente la séquence qu’une fois. Un autre texte avec la même clé répond 409. Après coupure, vérifier la livraison de chaque message manqué dans l’ordre, une seule fois.",
+          "title": "Transaction PostgreSQL",
+          "build": "Séquence, message, journal et outbox dans une seule transaction.",
+          "check": "Renvoi sans doublon observé. Concurrence en cible à vérifier.",
           "links": [
             [
-              "Écriture et transaction",
-              "../../apps/api/src/repositories/postgres.ts"
+              "Source PlantUML",
+              "details/24-code-postgres.puml"
             ],
             [
-              "Route et MessageDto",
-              "../../apps/api/src/chat/postgres-routes.ts"
+              "Composition Fastify",
+              "../../apps/api/src/app.ts"
             ],
             [
-              "Lecture du journal",
-              "../../apps/api/src/chat/postgres-websocket.ts"
-            ],
-            [
-              "Migration du socle",
-              "../../db/migrations/001_initial.sql"
-            ],
-            [
-              "Test de concurrence et rollback",
-              "../../tests/integration/c/postgres-repository.test.ts"
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         },
         {
           "id": "05-message-prive",
-          "title": "Annexe · Banc R01 · Envoi d’un message privé",
-          "wire": [
-            "Alice → HTTP POST /api/v1/conversations/10000000-0000-4000-8000-000000000001/messages",
-            "Origin: https://localhost",
-            "Cookie: __Host-chatisen=<session d’Alice>",
-            "X-CSRF-Token: <csrfToken reçu au login>",
-            "Content-Type: application/json",
-            "{\n  \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n  \"text\": \"Bonjour Bob\"\n}",
-            "",
-            "HTTP 201 puis 200 si Alice répète à l’identique",
-            "{\n  \"id\": \"40000000-0000-4000-8000-000000000004\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n  \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n  \"createdAt\": \"2026-11-25T09:00:00.000Z\",\n  \"text\": \"Bonjour Bob\"\n}",
-            "",
-            "Serveur → Bob déjà abonné, après lecture du journal",
-            "{\n  \"v\": 1,\n  \"type\": \"event\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"at\": \"2026-11-25T09:00:00.000Z\",\n  \"event\": \"message.created\",\n  \"data\": {\n    \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n    \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n    \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n    \"text\": \"Bonjour Bob\",\n    \"id\": \"40000000-0000-4000-8000-000000000004\"\n  }\n}"
-          ],
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test --test-concurrency=1 tests/integration/c/postgres-repository.test.ts tests/integration/chat/postgres-chat.test.ts"
-          ],
-          "build": "Alice et Bob exécutent le même client React. Alice poste le message, Bob est déjà abonné. Le commit rend le message durable. La réponse HTTP et la notification PostgreSQL peuvent parvenir dans les deux ordres. NOTIFY transporte conversationId et seq, le contenu est relu dans le journal.",
-          "check": "Même clientId et même texte donnent le même ID avec 201 puis 200. Un texte différent donne 409. Les compteurs en base montrent un seul message, un seul événement et une seule progression de last_seq.",
+          "title": "Envoi d’un message privé",
+          "build": "Un client écrit en REST. L’autre reçoit message.created sur le topic de la conversation.",
+          "check": "Six connexions ont reçu un message derrière le load balancer lors d’un essai.",
           "links": [
             [
-              "Transaction appendMessage",
-              "../../apps/api/src/repositories/postgres.ts"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Ordre et concurrence",
-              "../../tests/integration/c/postgres-repository.test.ts"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Envoi dans Chromium",
-              "../../tests/e2e/chat.spec.ts"
+              "AsyncAPI",
+              "api/asyncapi.yaml"
+            ],
+            [
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ]
         },
         {
           "id": "06-reconnexion",
-          "title": "Annexe · Banc R01 · Rattrapage après coupure",
-          "wire": [
-            "Après Upgrade /api/v1/ws avec Origin et cookie valides, sur un direct dont last_seq=1",
-            "Serveur → Bob   {\"v\":1,\"type\":\"ready\",\"heartbeatSeconds\":30}",
-            "Bob → serveur   {\"v\":1,\"type\":\"subscribe\",\"conversationId\":\"10000000-0000-4000-8000-000000000001\",\"afterSeq\":\"0\"}",
-            "Serveur → Bob   {\"v\":1,\"type\":\"subscribed\",\"conversationId\":\"10000000-0000-4000-8000-000000000001\",\"snapshotSeq\":\"1\"}",
-            "Serveur → Bob",
-            "{\n  \"v\": 1,\n  \"type\": \"event\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"seq\": \"1\",\n  \"at\": \"2026-11-25T09:00:00.000Z\",\n  \"event\": \"message.created\",\n  \"data\": {\n    \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n    \"senderId\": \"20000000-0000-4000-8000-000000000002\",\n    \"clientId\": \"30000000-0000-4000-8000-000000000003\",\n    \"text\": \"Bonjour Bob\",\n    \"id\": \"40000000-0000-4000-8000-000000000004\"\n  }\n}",
-            "",
-            "Nouvelle souscription après livraison de cet événement",
-            "{\n  \"v\": 1,\n  \"type\": \"subscribe\",\n  \"conversationId\": \"10000000-0000-4000-8000-000000000001\",\n  \"afterSeq\": \"1\"\n}",
-            "Si last_seq vaut encore 1, aucun event supplémentaire."
-          ],
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable, Chromium doit être installé",
-            "pnpm db:migrate",
-            "pnpm exec playwright test tests/e2e/chat.spec.ts"
-          ],
-          "build": "Bob reprend après sa dernière séquence. Le serveur draine le journal par pages de 100, sur signal PostgreSQL ou au réveil périodique. Il revérifie la session et le membre avant chaque livraison. GET /events est disponible séparément. Le client React traite les événements lors du réabonnement.",
-          "check": "Couper Bob 15 secondes, envoyer 20 messages, rétablir le réseau. Chacun doit réapparaître exactement une fois. Avec une session révoquée ou un membre retiré, aucun contenu du fil ne doit être livré au prochain contrôle.",
+          "title": "Reprise après coupure",
+          "build": "WebSocket à la même origine, reprise après afterSeq et acquittement du dernier événement appliqué.",
+          "check": "Coupure et reprise sans trou à vérifier en ligne.",
           "links": [
             [
-              "Abonnements et rattrapage",
-              "../../apps/api/src/chat/postgres-websocket.ts"
+              "Sources Structurizr",
+              "details/vues.dsl"
             ],
             [
-              "Tests WS PostgreSQL",
-              "../../tests/integration/chat/postgres-websocket.test.ts"
+              "WebSocket",
+              "../../apps/api/src/platform/websocket.ts"
             ],
             [
-              "Parcours de coupure",
-              "../../tests/e2e/chat.spec.ts"
+              "AsyncAPI",
+              "api/asyncapi.yaml"
             ]
           ]
         },
         {
           "id": "14-http-identite-groupes",
-          "title": "Annexe · Banc R01 · HTTP des comptes et groupes",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test --test-concurrency=1 tests/integration/identity/postgres-identity.test.ts tests/integration/chat/postgres-chat.test.ts"
-          ],
-          "build": "La planche répertorie les handlers montés. Utiliser les enveloppes exactes, y compris la différence entre {user: Profil} à la connexion et Profil à la racine pour /me. La lecture d’un groupe vérifie l’appartenance. La modification de ses membres vérifie aussi le rôle.",
-          "check": "Valider les réponses du serveur contre les schémas. À la création concurrente d’un direct Alice↔Bob, obtenir un 201 et un 200 pour un ID identique. La liste ne doit révéler à Ève aucun de leurs fils.",
+          "title": "HTTP · Comptes et groupes",
+          "build": "Inscription et connexion publiques limitées. Conversations et groupes sous session et CSRF selon le verbe.",
+          "check": "Vérifier les réponses 401 et 429, puis la matrice des droits.",
           "links": [
             [
-              "Handlers d’identité",
-              "../../apps/api/src/identity/postgres-routes.ts"
+              "Source PlantUML",
+              "details/14-http-identite-groupes.puml"
             ],
             [
-              "Handlers de conversation",
-              "../../apps/api/src/chat/postgres-routes.ts"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Schémas HTTP",
-              "../../packages/contracts/schemas/http.json"
-            ],
-            [
-              "Tests de contrat",
-              "../../tests/integration/chat/postgres-chat.test.ts"
+              "CI de contrôle",
+              "../../.github/workflows/r01.yml"
             ]
           ]
         },
         {
           "id": "15-http-flux-appels",
-          "title": "Annexe · Banc R01 · HTTP des messages, WS et média",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "node --import tsx --test --test-concurrency=1 tests/contract/contract.test.mjs tests/integration/chat/postgres-websocket.test.ts tests/integration/calls/postgres-calls.test.ts"
-          ],
-          "build": "Le serveur v1 transporte seq en chaîne, distingue les deux sens de pagination et retourne les erreurs sous {code,message,requestId}. La génération compare les deux planches HTTP aux handlers Fastify. Les opérations OpenAPI encore à raccorder sont listées ci-dessous.",
-          "check": "Lire 125 messages en trois pages de 50, sans doublon. Relire les événements après 100 doit rendre les 25 derniers dans l’essai dédié. Un tiers reçoit 404. En mode par défaut, une demande de création d’appel v1 reçoit 503.",
+          "title": "HTTP · Messages et appels",
+          "build": "REST pour les commandes, WebSocket pour les événements, WebRTC pour le média.",
+          "check": "Comparer les opérations et trames aux contrats.",
           "links": [
             [
-              "Contrat prévu OpenAPI",
-              "../../packages/contracts/schemas/openapi.json"
+              "Source PlantUML",
+              "details/15-http-flux-appels.puml"
             ],
             [
-              "Schémas WS",
-              "../../packages/contracts/schemas/ws.json"
+              "OpenAPI",
+              "api/openapi.yaml"
             ],
             [
-              "Handlers WS",
-              "../../apps/api/src/chat/postgres-websocket.ts"
-            ],
-            [
-              "Tests appels",
-              "../../tests/integration/calls/postgres-calls.test.ts"
+              "AsyncAPI",
+              "api/asyncapi.yaml"
             ]
-          ],
-          "contract": true
+          ]
         },
         {
           "id": "12-donnees-chat",
-          "title": "Annexe · Banc R01 · Schéma SQL de la messagerie",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "pnpm db:migrate",
-            "psql \"$DATABASE_URL\" -c 'SELECT id FROM _chatisen_migrations ORDER BY id'",
-            "node --import tsx --test tests/integration/c/postgres-repository.test.ts"
-          ],
-          "build": "Les colonnes, types, clés et liens sont tirés du DDL. La paire triée d’un direct ouvert est unique. Un index partiel autorise un seul owner actif par groupe. Chaque message référence son événement par (conversation_id,seq). Le trigger transmet sur chatisen_conversation_events le fil et sa séquence après commit.",
-          "check": "Sur une base jetable, node db/migrate.mjs applique les deux fichiers une première fois, puis first/second permettent de constater qu’au second passage applied est vide. Les retries concurrents créent un message et un événement, et le rollback ne consomme aucune séquence.",
-          "sql": true,
+          "title": "MLD · Identité, messagerie et exploitation",
+          "build": "Colonnes et clés des schémas identity, groups, messaging, realtime, operations et public.",
+          "check": "Comparer avec les migrations, dont la 007 pour le verrou de redémarrage.",
           "links": [
             [
-              "Migration du socle",
-              "../../db/migrations/001_initial.sql"
+              "Générateur",
+              "schema.py"
             ],
             [
-              "Migration des commandes",
-              "../../db/migrations/002_group_commands.sql"
-            ],
-            [
-              "Runner effectif",
-              "../../db/migrate.mjs"
-            ],
-            [
-              "Test de transaction",
-              "../../tests/integration/c/postgres-repository.test.ts"
+              "Migrations",
+              "../../db/migrations/007_operations.sql"
             ]
-          ]
+          ],
+          "sql": true
         },
         {
           "id": "13-donnees-media",
-          "title": "Annexe · Banc R01 · Schéma SQL des appels et fichiers",
-          "steps": [
-            "# DATABASE_URL doit viser une base PostgreSQL jetable",
-            "pnpm db:migrate",
-            "node --import tsx --test tests/integration/calls/postgres-calls.test.ts"
-          ],
-          "build": "Le module expérimental écrit calls et call_participants. Le schéma prévoit aussi attachments, media_jobs, webhook_receipts et quality_samples. Ces tables existent dès la migration. Le traitement des jobs, l’ingestion des webhooks et le dépôt de fichiers ou de mesures en v1 restent à raccorder.",
-          "check": "La migration doit créer ces six tables. L’admission d’un membre crée ou actualise un participant invited lié à sa session. Un deuxième appel ouvert dans le même fil est refusé. Le DDL fixe le plafond de fichier à 5 242 880 octets.",
-          "sql": true,
+          "title": "MLD · Appels, fichiers, qualité et notifications",
+          "build": "Colonnes et clés des schémas calls, files, quality et notifications.",
+          "check": "Les octets des fichiers sont stockés dans Cloud Storage et liés à un message par leur fiche.",
           "links": [
             [
-              "DDL exact",
-              "../../db/migrations/001_initial.sql"
+              "Générateur",
+              "schema.py"
             ],
             [
-              "Écritures d’admission",
-              "../../apps/api/src/calls/postgres-routes.ts"
-            ],
-            [
-              "Test d’appels PostgreSQL",
-              "../../tests/integration/calls/postgres-calls.test.ts"
+              "Fichiers",
+              "../../apps/api/src/modules/files/application.ts"
             ]
-          ]
+          ],
+          "sql": true
         },
         {
           "id": "20-api-locales",
-          "title": "Annexe · API standalone et API historique",
-          "steps": [
-            "node --import tsx --test --test-concurrency=1 tests/security/standalone-realtime.test.mjs tests/security/fastify-realtime.test.ts"
-          ],
-          "build": "Le navigateur standalone utilise /api. Le serveur Fastify expose également un /api historique, avec d’autres règles d’identité, de message et d’appel. Le tableau indique, route par route, le comportement de chaque processus. En local, fixer CHATISEN_DATA_FILE permet de réutiliser le fichier du seed.",
-          "check": "Sur le standalone, créer un direct déjà existant rend 200 et son ID initial. Un signal d’appel accepté est livré à la session du pair par WS. Sur Fastify historique, le jeton renvoyé contient le préfixe demo. et ses Maps repartent vides au redémarrage.",
+          "title": "Production, banc et profil local",
+          "build": "L’entrée publique sert /api/v1. Le banc Compose et le profil Node/JSON sont deux façons de travailler en local.",
+          "check": "Choisir le banc correspondant à la recette.",
           "links": [
             [
-              "Serveur JSON",
+              "Source PlantUML",
+              "details/20-api-locales.puml"
+            ],
+            [
+              "OpenAPI",
+              "api/openapi.yaml"
+            ],
+            [
+              "Serveur du profil local",
               "../../apps/standalone/server.mjs"
-            ],
-            [
-              "Serveur historique",
-              "../../apps/api/src/server.ts"
-            ],
-            [
-              "Maps et clés",
-              "../../apps/api/src/store.ts"
-            ],
-            [
-              "Test des accès historiques",
-              "../../tests/security/fastify-realtime.test.ts"
             ]
           ]
         }
       ],
       "tables": [
         "Modules et propriété des données"
-      ]
+      ],
+      "sql": true
     },
     {
       "id": "05-architecture-globale",
-      "title": "Architecture globale",
-      "build": "Planche de synthèse de la cible v2. Trait plein : MVP. Orange pointillé : V2. Le bandeau du bas rattache chaque attendu du sujet à une brique et à son état réel.",
-      "check": "Montrer l’implantation, suivre un message puis un appel à deux, expliquer le CD, les SPOF et la couverture du sujet. Les 22 échanges sont détaillés ci-dessous.",
+      "title": "Architecture en production",
+      "build": "Cible en ligne depuis le 27 novembre. Deux zones, SQL à droits limités, relais coturn, conférences et console du webmaster.",
+      "check": "Le relevé fait foi pour les résultats en ligne. La correction d’attente du LB a été constatée à la livraison suivante.",
       "links": [
         [
-          "Dossier d’architecture",
+          "Dossier",
           "dossier-architecture.md"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
-        ],
-        [
-          "Démo de départ",
+          "Infrastructure GCP",
           "infrastructure-gcp.md"
         ],
         [
-          "Banc PostgreSQL et Compose",
-          "../../infra/compose/docker-compose.yml"
+          "Recette en ligne",
+          "../etudes/recette-cible.md"
         ]
-      ],
-      "stepsTitle": "Fil conducteur de soutenance",
-      "steps": [
-        "1. T01–T04 · Même application, deux sessions : DNS, HTTPS, load balancer, Nginx qui sert React et /sw.js.",
-        "2. T05–T09 · Un monolithe modulaire. Session vérifiée à la passerelle, droit dans le fil, transaction, WebSocket.",
-        "3. T10–T12 · Appel à deux : signalisation par le serveur, média en direct, coturn pour STUN et TURN.",
-        "4. T14–T15 · Onglet fermé : Web Push par le fournisseur du navigateur, pas par la WebSocket.",
-        "5. T16–T21 · IAP, Grafana, journaux, CI vers le registre, CD vers GCP, sauvegardes.",
-        "6. T13 et T22 · V2 : conférence par SFU, fichiers vers l’Object Storage.",
-        "7. Couverture du sujet : ce qui est en ligne, ce qui est codé, ce qui reste à faire."
       ],
       "details": [
         {
           "id": "26-cible-microservices",
-          "title": "Annexe · Version précédente : découpage en microservices (trajectoire V3)",
-          "build": "Planche publiée avant la seconde revue, conservée à l’identique (tag archi-microservices-v1). Elle montre le découpage vers lequel les modules pourront évoluer.",
-          "check": "Ne pas la présenter comme l’architecture retenue. Elle sert à expliquer l’évolution possible.",
+          "title": "Archive · cible microservices V1",
+          "build": "Planche figée de la conception à quatre microservices.",
+          "check": "La proposition est conservée dans le tag archi-microservices-v1.",
           "links": [
             [
-              "Trajectoire dans le dossier",
-              "dossier-architecture.md#10-disponibilité-et-montée-en-charge"
+              "Tag",
+              "https://github.com/Zayonx-0/ChatISEN/tree/archi-microservices-v1"
             ]
-          ]
+          ],
+          "archive": true
         },
         {
           "id": "25-demo-globale",
-          "title": "Annexe · Planche de la démo en service (25 novembre 2026)",
-          "build": "La planche d’origine, conservée telle quelle : une VM Compute Engine, Caddy, le serveur Node, le fichier JSON et le STUN public de Google.",
-          "check": "Sert de point de départ pour expliquer chaque changement vers la cible. Les flux F01 à F17 gardent leur numérotation.",
+          "title": "Archive · démo du 25 novembre 2026",
+          "build": "Planche de l’ancienne démo, alors sur une VM unique, avec Caddy, Node et JSON. La démo est arrêtée.",
+          "check": "La production actuelle est décrite dans la vue 5 et l’inventaire GCP.",
           "links": [
             [
-              "Inventaire GCP de la démo",
+              "Code de la planche",
+              "global_view_demo.py"
+            ],
+            [
+              "Infrastructure GCP",
               "infrastructure-gcp.md"
+            ],
+            [
+              "Recette en ligne",
+              "../etudes/recette-cible.md"
             ]
           ],
-          "tables": [
-            "Flux nommés"
-          ]
+          "archive": true
         }
       ],
       "tables": [
@@ -784,516 +595,156 @@ const architecture = {
     },
     {
       "id": "30-infrastructure",
-      "title": "Infrastructure et déploiement",
-      "build": "Réseau, VM, conteneurs Docker Compose, services managés, supervision, pare-feu et chaîne TLS.",
-      "check": "Pour chaque flèche : port, chiffrement et règle de pare-feu. Nommer le SPOF restant.",
+      "title": "Infrastructure et livraison",
+      "build": "Réseau, services managés, zones, pare-feu et chaîne TLS de production.",
+      "check": "Vérifier le routage des journaux, le renouvellement TLS et le retour arrière.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
+          "Planche Python",
+          "infra_view.py"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Infrastructure GCP",
+          "infrastructure-gcp.md"
         ],
         [
-          "TLS et PKI",
-          "dossier-architecture.md#9-tls-et-pki"
+          "Règles Terraform",
+          "../../infra/gcp/firewall.tf"
+        ],
+        [
+          "Livraison par zone",
+          "../../infra/gcp/cd/deploy.sh"
         ]
       ],
-      "details": [],
       "tables": [
         "Composants et placement",
         "Pare-feu de la cible",
         "Points de défaillance uniques"
-      ]
+      ],
+      "details": []
     },
     {
       "id": "31-modules",
       "title": "Modules et dépendances",
-      "build": "Diagramme de packages du monolithe : adaptateurs entrants, modules par profondeur de dépendance, noyau partagé et anatomie hexagonale. Le rendu échoue si le graphe contient un cycle.",
-      "check": "Toutes les flèches descendent. Citer la dette du code actuel et la règle « pas de SQL sur le schéma d’un autre module ».",
+      "build": "Découpage hexagonal de huit modules et services fournis via façades. La console assemble les agrégats dans app.ts.",
+      "check": "Contrôler les frontières des modules avec le script du dépôt.",
       "links": [
         [
-          "Dossier d’architecture",
+          "Planche Python",
+          "modules_view.py"
+        ],
+        [
+          "Composition Fastify",
+          "../../apps/api/src/app.ts"
+        ],
+        [
+          "Dossier",
           "dossier-architecture.md"
-        ],
-        [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
-        ],
-        [
-          "Décision d’origine (ADR 001)",
-          "../adr/001-choix.md"
-        ],
-        [
-          "Code actuel",
-          "../../apps/api/src/server.ts"
         ]
       ],
-      "details": [],
       "tables": [
         "Modules et propriété des données",
         "Choix techniques justifiés"
-      ]
+      ],
+      "details": []
     },
     {
       "id": "32-mcd",
-      "title": "MCD (Merise)",
-      "build": "Modèle conceptuel : entités, associations porteuses d’attributs et cardinalités (min,max). Les tables techniques sont dans le MLD.",
-      "check": "Lire chaque association dans les deux sens. Une conversation privée est une conversation à deux membres.",
+      "title": "Modèle conceptuel Merise",
+      "build": "Entités métier, cardinalités et associations, avec le journal dans le noyau realtime.",
+      "check": "Comparer au MLD pour les tables techniques, le journal d’audit et le verrou de la console.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
+          "Planche Python",
+          "mcd_view.py"
         ],
         [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
+          "Migrations",
+          "../../db/migrations/007_operations.sql"
+        ],
+        [
+          "Dossier",
+          "dossier-architecture.md"
         ]
       ],
-      "details": [],
       "tables": [
         "Modules et propriété des données"
-      ]
+      ],
+      "details": []
     },
     {
       "id": "33-contrats-api",
-      "title": "Contrats REST et temps réel",
-      "build": "Vue UML générée depuis openapi.yaml. Les tableaux viennent d’openapi.yaml et d’asyncapi.yaml, avec l’état du code pour chaque ligne.",
-      "check": "Prendre une ressource : verbe, schéma, erreurs. Prendre un topic : sens, message, reprise.",
+      "title": "Contrats REST et WebSocket",
+      "build": "Contrats OpenAPI 3.1 et AsyncAPI 3.0. Les tableaux sont générés depuis les contrats du dépôt.",
+      "check": "Comparer à Fastify, à la passerelle et aux trames WebSocket.",
       "links": [
         [
-          "Dossier d’architecture",
-          "dossier-architecture.md"
-        ],
-        [
-          "Retours de la 2e revue",
-          "dossier-architecture.md#retours-de-la-deuxième-revue"
-        ],
-        [
-          "Contrat REST · OpenAPI 3.1",
+          "OpenAPI",
           "api/openapi.yaml"
         ],
         [
-          "Contrat WebSocket · AsyncAPI 3.0",
+          "AsyncAPI",
           "api/asyncapi.yaml"
+        ],
+        [
+          "CI de contrôle",
+          "../../.github/workflows/r01.yml"
         ]
-      ],
-      "tables": [
-        "Routes REST",
-        "Topics WebSocket"
       ],
       "details": [
         {
           "id": "34-schemas-json",
-          "title": "Annexe · Schémas JSON de l’API (UML)",
-          "build": "Classes générées depuis components.schemas du contrat REST.",
-          "check": "Chaque corps de requête et de réponse du contrat a son schéma.",
+          "title": "Schémas JSON OpenAPI",
+          "build": "Schémas de corps de requêtes et réponses issus de components.schemas.",
+          "check": "Contrôler les références, les champs requis et les erreurs.",
           "links": [
             [
-              "Contrat REST",
+              "OpenAPI",
               "api/openapi.yaml"
+            ],
+            [
+              "Générateur",
+              "contracts.py"
             ]
           ]
         },
         {
           "id": "35-temps-reel",
-          "title": "Annexe · Séquence : WebSocket, reprise et Web Push",
-          "build": "Abonnement avec curseur, envoi par REST, diffusion, coupure et reprise, puis notification quand l’onglet est fermé.",
-          "check": "Distinguer les deux canaux : la notification ne passe pas par la WebSocket.",
+          "title": "Temps réel sur une WebSocket",
+          "build": "Topics conversation et user, signaux et reconnexion afterSeq.",
+          "check": "Vérifier le contrat AsyncAPI et les parcours de reprise.",
           "links": [
             [
-              "Contrat WebSocket",
+              "Source PlantUML",
+              "details/35-temps-reel.puml"
+            ],
+            [
+              "AsyncAPI",
               "api/asyncapi.yaml"
             ],
             [
-              "Service worker",
-              "../../apps/web/public/sw.js"
+              "WebSocket",
+              "../../apps/api/src/platform/websocket.ts"
             ]
           ]
         }
+      ],
+      "tables": [
+        "Routes REST",
+        "Topics WebSocket"
       ]
     }
   ],
   "migrations": {
     "001_initial.sql": "-- ChatISEN schema v1.  This migration is safe to run twice: the runner\n-- records it in _chatisen_migrations and every object is guarded as well.\nCREATE EXTENSION IF NOT EXISTS pgcrypto;\n\nDO $$ BEGIN\n  CREATE TYPE conversation_type AS ENUM ('direct', 'group');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE member_role AS ENUM ('owner', 'member');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE message_kind AS ENUM ('text', 'file');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE call_mode AS ENUM ('audio', 'video');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE call_state AS ENUM ('ringing', 'active', 'ended');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE participant_state AS ENUM ('invited', 'joined', 'declined', 'left', 'removed');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE media_job_kind AS ENUM ('remove_participant', 'close_room', 'reconcile');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\nDO $$ BEGIN\n  CREATE TYPE media_job_state AS ENUM ('pending', 'running', 'done', 'failed');\nEXCEPTION WHEN duplicate_object THEN NULL; END $$;\n\nCREATE TABLE IF NOT EXISTS users (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  handle varchar(32) NOT NULL UNIQUE,\n  display_name varchar(80) NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 80),\n  password_hash text NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  CONSTRAINT users_handle_format CHECK (handle = lower(handle) AND handle ~ '^[a-z0-9_]{3,32}$')\n);\n\nCREATE TABLE IF NOT EXISTS sessions (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  token_hash bytea NOT NULL UNIQUE,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  last_seen_at timestamptz NOT NULL DEFAULT now(),\n  expires_at timestamptz NOT NULL,\n  absolute_expires_at timestamptz NOT NULL,\n  revoked_at timestamptz,\n  CHECK (expires_at <= absolute_expires_at),\n  CHECK (octet_length(token_hash) = 32)\n);\nCREATE INDEX IF NOT EXISTS sessions_token_expiry_idx ON sessions (token_hash, expires_at) WHERE revoked_at IS NULL;\nCREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id, expires_at);\n\nCREATE TABLE IF NOT EXISTS conversations (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  type conversation_type NOT NULL,\n  title varchar(120),\n  direct_user_low uuid REFERENCES users(id) ON DELETE RESTRICT,\n  direct_user_high uuid REFERENCES users(id) ON DELETE RESTRICT,\n  last_seq bigint NOT NULL DEFAULT 0 CHECK (last_seq >= 0),\n  created_at timestamptz NOT NULL DEFAULT now(),\n  updated_at timestamptz NOT NULL DEFAULT now(),\n  closed_at timestamptz,\n  CONSTRAINT conversations_direct_pair_order CHECK (direct_user_low IS NULL OR direct_user_high IS NULL OR direct_user_low < direct_user_high),\n  CONSTRAINT conversations_type_shape CHECK (\n    (type = 'direct' AND direct_user_low IS NOT NULL AND direct_user_high IS NOT NULL AND title IS NULL)\n    OR (type = 'group' AND direct_user_low IS NULL AND direct_user_high IS NULL AND title IS NOT NULL AND char_length(title) BETWEEN 1 AND 120)\n  )\n);\nCREATE UNIQUE INDEX IF NOT EXISTS conversations_direct_pair_idx ON conversations (direct_user_low, direct_user_high) WHERE type = 'direct' AND closed_at IS NULL;\n\nCREATE TABLE IF NOT EXISTS conversation_members (\n  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  role member_role NOT NULL DEFAULT 'member',\n  joined_at timestamptz NOT NULL DEFAULT now(),\n  left_at timestamptz,\n  PRIMARY KEY (conversation_id, user_id)\n);\nCREATE INDEX IF NOT EXISTS conversation_members_user_active_idx ON conversation_members (user_id, conversation_id) WHERE left_at IS NULL;\nCREATE UNIQUE INDEX IF NOT EXISTS conversation_members_one_owner_idx ON conversation_members (conversation_id) WHERE role = 'owner' AND left_at IS NULL;\n\nCREATE TABLE IF NOT EXISTS conversation_events (\n  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,\n  seq bigint NOT NULL CHECK (seq > 0),\n  event_type varchar(64) NOT NULL CHECK (event_type ~ '^[a-z][a-z0-9_.-]{2,63}$'),\n  entity_id uuid,\n  payload jsonb NOT NULL,\n  occurred_at timestamptz NOT NULL DEFAULT now(),\n  PRIMARY KEY (conversation_id, seq),\n  CONSTRAINT conversation_events_payload_bound CHECK (octet_length(payload::text) <= 65536)\n);\nCREATE INDEX IF NOT EXISTS conversation_events_time_idx ON conversation_events (conversation_id, occurred_at);\n\nCREATE TABLE IF NOT EXISTS messages (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  conversation_id uuid NOT NULL,\n  seq bigint NOT NULL,\n  sender_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  client_id uuid NOT NULL,\n  kind message_kind NOT NULL DEFAULT 'text',\n  text text,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  CONSTRAINT messages_event_fk FOREIGN KEY (conversation_id, seq) REFERENCES conversation_events(conversation_id, seq) ON DELETE CASCADE,\n  CONSTRAINT messages_text_bound CHECK (text IS NULL OR char_length(text) BETWEEN 1 AND 4000),\n  CONSTRAINT messages_kind_shape CHECK ((kind = 'text' AND text IS NOT NULL AND char_length(btrim(text)) > 0) OR (kind = 'file' AND text IS NULL)),\n  UNIQUE (conversation_id, seq),\n  UNIQUE (conversation_id, sender_id, client_id)\n);\nCREATE INDEX IF NOT EXISTS messages_conversation_order_idx ON messages (conversation_id, seq);\n\nCREATE TABLE IF NOT EXISTS attachments (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  message_id uuid NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE,\n  file_name varchar(255) NOT NULL CHECK (char_length(file_name) BETWEEN 1 AND 255),\n  media_type varchar(64) NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'application/pdf', 'text/plain')),\n  size_bytes integer NOT NULL CHECK (size_bytes BETWEEN 1 AND 5242880),\n  sha256 bytea NOT NULL CHECK (octet_length(sha256) = 32),\n  data bytea NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\n\nCREATE TABLE IF NOT EXISTS calls (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,\n  initiator_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  client_id uuid NOT NULL,\n  mode call_mode NOT NULL,\n  state call_state NOT NULL DEFAULT 'ringing',\n  room_name varchar(80) NOT NULL UNIQUE,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  active_at timestamptz,\n  ended_at timestamptz,\n  end_reason varchar(80),\n  UNIQUE (conversation_id, initiator_id, client_id),\n  CHECK ((state = 'ended' AND ended_at IS NOT NULL) OR (state <> 'ended' AND ended_at IS NULL))\n);\nCREATE UNIQUE INDEX IF NOT EXISTS calls_one_open_per_conversation_idx ON calls (conversation_id) WHERE state <> 'ended';\nCREATE INDEX IF NOT EXISTS calls_conversation_idx ON calls (conversation_id, created_at DESC);\n\nCREATE TABLE IF NOT EXISTS call_participants (\n  call_id uuid NOT NULL REFERENCES calls(id) ON DELETE CASCADE,\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE RESTRICT,\n  session_id uuid REFERENCES sessions(id) ON DELETE SET NULL,\n  state participant_state NOT NULL DEFAULT 'invited',\n  livekit_identity varchar(128),\n  admission_expires_at timestamptz,\n  joined_at timestamptz,\n  left_at timestamptz,\n  PRIMARY KEY (call_id, user_id),\n  UNIQUE (call_id, livekit_identity)\n);\nCREATE INDEX IF NOT EXISTS call_participants_session_idx ON call_participants (session_id) WHERE session_id IS NOT NULL;\n\nCREATE TABLE IF NOT EXISTS media_jobs (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  kind media_job_kind NOT NULL,\n  call_id uuid REFERENCES calls(id) ON DELETE CASCADE,\n  participant_user_id uuid REFERENCES users(id) ON DELETE CASCADE,\n  state media_job_state NOT NULL DEFAULT 'pending',\n  attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),\n  run_after timestamptz NOT NULL DEFAULT now(),\n  last_error text,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  completed_at timestamptz,\n  UNIQUE (kind, call_id, participant_user_id, state)\n);\nCREATE INDEX IF NOT EXISTS media_jobs_ready_idx ON media_jobs (run_after, id) WHERE state IN ('pending', 'failed');\n\nCREATE TABLE IF NOT EXISTS webhook_receipts (\n  provider varchar(32) NOT NULL,\n  provider_event_id varchar(255) NOT NULL,\n  received_at timestamptz NOT NULL DEFAULT now(),\n  payload_hash bytea NOT NULL CHECK (octet_length(payload_hash) = 32),\n  PRIMARY KEY (provider, provider_event_id)\n);\n\nCREATE TABLE IF NOT EXISTS quality_samples (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  call_id uuid NOT NULL REFERENCES calls(id) ON DELETE CASCADE,\n  participant_user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  study_session varchar(64) NOT NULL CHECK (study_session ~ '^[a-zA-Z0-9_-]{8,64}$'),\n  window_start timestamptz NOT NULL,\n  schema_version smallint NOT NULL DEFAULT 1 CHECK (schema_version = 1),\n  packets_received integer NOT NULL CHECK (packets_received >= 0),\n  packets_lost integer NOT NULL CHECK (packets_lost >= 0),\n  jitter_ms numeric(12,3) NOT NULL CHECK (jitter_ms >= 0),\n  rtt_ms numeric(12,3) NOT NULL CHECK (rtt_ms >= 0),\n  bitrate_kbps numeric(14,3) NOT NULL CHECK (bitrate_kbps >= 0),\n  track_present boolean NOT NULL,\n  scenario varchar(32),\n  created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX IF NOT EXISTS quality_samples_time_idx ON quality_samples (study_session, window_start);\n\nCREATE OR REPLACE FUNCTION chatisen_notify_conversation_event() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM pg_notify('chatisen_conversation_events', json_build_object('conversationId', NEW.conversation_id::text, 'seq', NEW.seq::text)::text);\n  RETURN NEW;\nEND;\n$$;\nDROP TRIGGER IF EXISTS conversation_events_notify ON conversation_events;\nCREATE TRIGGER conversation_events_notify AFTER INSERT ON conversation_events FOR EACH ROW EXECUTE FUNCTION chatisen_notify_conversation_event();\n\nCREATE TABLE IF NOT EXISTS _chatisen_migrations (\n  id varchar(255) PRIMARY KEY,\n  applied_at timestamptz NOT NULL DEFAULT now()\n);\n\n",
     "002_group_commands.sql": "-- Persist idempotency keys for group creation independently of message retries.\nCREATE TABLE group_creation_commands (\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  client_id uuid NOT NULL,\n  command_hash bytea NOT NULL CHECK (octet_length(command_hash) = 32),\n  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  PRIMARY KEY (user_id, client_id)\n);\n",
+    "003_calls_p2p_push.sql": "-- Appels à deux en pair-à-pair, topic personnel et notifications Web Push.\nALTER TABLE calls ADD COLUMN IF NOT EXISTS topology varchar(3) NOT NULL DEFAULT 'p2p';\nALTER TABLE calls DROP CONSTRAINT IF EXISTS calls_topology_check;\nALTER TABLE calls ADD CONSTRAINT calls_topology_check CHECK (topology IN ('p2p', 'sfu'));\n\n-- Événements du topic user:{userId}. PostgreSQL les conserve brièvement : une offre vidéo\n-- dépasse la taille d'une notification NOTIFY, qui ne transporte donc que l'identifiant.\nCREATE TABLE IF NOT EXISTS user_events (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  session_id uuid,\n  frame jsonb NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX IF NOT EXISTS user_events_created_idx ON user_events (created_at);\n\nCREATE TABLE IF NOT EXISTS push_subscriptions (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  session_id uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,\n  endpoint text NOT NULL UNIQUE,\n  p256dh text NOT NULL,\n  auth text NOT NULL,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions (user_id);\n\n-- File d'envoi écrite dans la transaction de l'événement (message ou appel).\nCREATE TABLE IF NOT EXISTS push_outbox (\n  event_id uuid PRIMARY KEY,\n  kind varchar(16) NOT NULL CHECK (kind IN ('message', 'call')),\n  conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,\n  sender_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n  created_at timestamptz NOT NULL DEFAULT now(),\n  expanded_at timestamptz\n);\nCREATE INDEX IF NOT EXISTS push_outbox_pending_idx ON push_outbox (created_at) WHERE expanded_at IS NULL;\n\nCREATE TABLE IF NOT EXISTS push_deliveries (\n  event_id uuid NOT NULL REFERENCES push_outbox(event_id) ON DELETE CASCADE,\n  subscription_id uuid NOT NULL REFERENCES push_subscriptions(id) ON DELETE CASCADE,\n  state varchar(16) NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sent', 'failed', 'expired')),\n  attempts integer NOT NULL DEFAULT 0,\n  available_at timestamptz NOT NULL DEFAULT now(),\n  lease_until timestamptz,\n  PRIMARY KEY (event_id, subscription_id)\n);\nCREATE INDEX IF NOT EXISTS push_deliveries_pending_idx ON push_deliveries (available_at) WHERE state = 'pending';\n",
+    "004_module_schemas.sql": "-- Un schéma SQL par module du monolithe, plus « realtime » pour le noyau (journal et outbox).\n-- Migration non rétrocompatible : l'ancienne API ne retrouve plus ses tables après son passage.\n-- Elle précède la mise en service de la cible ; les suivantes devront rester compatibles.\n\n-- Les tables retirées plus bas n'ont jamais été écrites par la version PostgreSQL : on le vérifie.\nDO $$ BEGIN\n  IF EXISTS (SELECT 1 FROM public.attachments) OR EXISTS (SELECT 1 FROM public.quality_samples) THEN\n    RAISE EXCEPTION 'attachments ou quality_samples contient des données : migration à revoir';\n  END IF;\nEND $$;\n\nCREATE SCHEMA identity;\nCREATE SCHEMA groups;\nCREATE SCHEMA messaging;\nCREATE SCHEMA files;\nCREATE SCHEMA calls;\nCREATE SCHEMA quality;\nCREATE SCHEMA notifications;\nCREATE SCHEMA realtime;\n\n-- identity ------------------------------------------------------------------\nALTER TABLE public.users SET SCHEMA identity;\nALTER TABLE public.sessions SET SCHEMA identity;\nALTER TABLE identity.users\n  ADD COLUMN global_role varchar(8) NOT NULL DEFAULT 'user' CHECK (global_role IN ('user', 'admin')),\n  ADD COLUMN disabled_at timestamptz;\nCREATE TABLE identity.audit_log (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  actor_id uuid NOT NULL,\n  action varchar(64) NOT NULL CHECK (action ~ '^[a-z][a-z0-9_.-]{2,63}$'),\n  target_type varchar(32) NOT NULL,\n  target_id uuid NOT NULL,\n  detail jsonb NOT NULL DEFAULT '{}',\n  occurred_at timestamptz NOT NULL DEFAULT now()\n);\n\n-- groups --------------------------------------------------------------------\nALTER TYPE public.conversation_type SET SCHEMA groups;\nALTER TYPE public.member_role SET SCHEMA groups;\n-- La valeur n'est pas utilisée dans cette transaction, ce que PostgreSQL exige.\nALTER TYPE groups.member_role ADD VALUE IF NOT EXISTS 'moderator' BEFORE 'member';\nALTER TABLE public.conversations SET SCHEMA groups;\nALTER TABLE public.conversation_members SET SCHEMA groups;\nALTER TABLE groups.conversation_members RENAME TO members;\nALTER TABLE public.group_creation_commands SET SCHEMA groups;\nALTER TABLE groups.group_creation_commands RENAME TO creation_commands;\n\n-- realtime : le numéro de séquence et le journal appartiennent au noyau -------\nCREATE TABLE realtime.streams (\n  id uuid PRIMARY KEY,\n  last_seq bigint NOT NULL DEFAULT 0 CHECK (last_seq >= 0),\n  updated_at timestamptz NOT NULL DEFAULT now()\n);\nINSERT INTO realtime.streams (id, last_seq, updated_at) SELECT id, last_seq, updated_at FROM groups.conversations;\nALTER TABLE groups.conversations DROP COLUMN last_seq, DROP COLUMN updated_at;\n\nDROP TRIGGER IF EXISTS conversation_events_notify ON public.conversation_events;\nDROP FUNCTION IF EXISTS public.chatisen_notify_conversation_event();\nALTER TABLE public.conversation_events SET SCHEMA realtime;\nALTER TABLE realtime.conversation_events RENAME TO events;\nALTER TABLE realtime.events RENAME COLUMN conversation_id TO stream_id;\n-- Le contrat nomme « id » l'identifiant du message dans l'événement.\nUPDATE realtime.events SET payload = (payload - 'messageId') || jsonb_build_object('id', payload -> 'messageId') WHERE payload ? 'messageId';\n\nCREATE FUNCTION realtime.notify_event() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM pg_notify('chatisen_conversation_events', json_build_object('conversationId', NEW.stream_id::text, 'seq', NEW.seq::text)::text);\n  RETURN NEW;\nEND;\n$$;\nCREATE TRIGGER events_notify AFTER INSERT ON realtime.events FOR EACH ROW EXECUTE FUNCTION realtime.notify_event();\n\nALTER TABLE public.user_events SET SCHEMA realtime;\n\n-- Événements destinés aux modules situés plus haut dans le graphe de dépendances.\nCREATE TABLE realtime.outbox (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  event_type varchar(64) NOT NULL CHECK (event_type ~ '^[a-z][a-z0-9_.-]{2,63}$'),\n  conversation_id uuid NOT NULL,\n  actor_id uuid NOT NULL,\n  entity_id uuid NOT NULL,\n  payload jsonb NOT NULL DEFAULT '{}',\n  created_at timestamptz NOT NULL DEFAULT now(),\n  processed_at timestamptz\n);\nCREATE INDEX outbox_pending_idx ON realtime.outbox (event_type, created_at) WHERE processed_at IS NULL;\n\n-- messaging -----------------------------------------------------------------\nALTER TYPE public.message_kind SET SCHEMA messaging;\nALTER TABLE public.messages SET SCHEMA messaging;\nALTER TABLE messaging.messages ADD COLUMN file_id uuid;\nALTER TABLE messaging.messages DROP CONSTRAINT messages_kind_shape;\nALTER TABLE messaging.messages ADD CONSTRAINT messages_kind_shape CHECK (\n  (kind = 'text' AND file_id IS NULL AND text IS NOT NULL AND char_length(btrim(text)) > 0)\n  OR (kind = 'file' AND file_id IS NOT NULL AND (text IS NULL OR char_length(btrim(text)) > 0)));\nCREATE UNIQUE INDEX messages_file_idx ON messaging.messages (file_id) WHERE file_id IS NOT NULL;\n\n-- files : les octets vont dans Cloud Storage, la base ne garde que la fiche ----\nDROP TABLE public.attachments;\nCREATE TABLE files.files (\n  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  conversation_id uuid NOT NULL,\n  owner_id uuid NOT NULL,\n  file_name varchar(255) NOT NULL CHECK (char_length(file_name) BETWEEN 1 AND 255),\n  media_type varchar(64) NOT NULL CHECK (media_type IN ('image/png', 'image/jpeg', 'application/pdf', 'text/plain')),\n  size_bytes integer NOT NULL CHECK (size_bytes BETWEEN 1 AND 26214400),\n  sha256 bytea NOT NULL CHECK (octet_length(sha256) = 32),\n  object_key varchar(200) NOT NULL UNIQUE,\n  state varchar(10) NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'available', 'rejected')),\n  created_at timestamptz NOT NULL DEFAULT now(),\n  completed_at timestamptz\n);\nCREATE INDEX files_pending_idx ON files.files (created_at) WHERE state = 'pending';\n\n-- calls ---------------------------------------------------------------------\nALTER TYPE public.call_mode SET SCHEMA calls;\nALTER TYPE public.call_state SET SCHEMA calls;\nALTER TYPE public.participant_state SET SCHEMA calls;\nALTER TYPE public.media_job_kind SET SCHEMA calls;\nALTER TYPE public.media_job_state SET SCHEMA calls;\nALTER TABLE public.calls SET SCHEMA calls;\nALTER TABLE public.call_participants SET SCHEMA calls;\nALTER TABLE calls.call_participants RENAME TO participants;\nALTER TABLE public.media_jobs SET SCHEMA calls;\nALTER TABLE public.webhook_receipts SET SCHEMA calls;\n-- Deux évictions du même participant peuvent attendre : une immédiate, une après l'expiration du jeton.\nALTER TABLE calls.media_jobs DROP CONSTRAINT media_jobs_kind_call_id_participant_user_id_state_key;\n\n-- quality -------------------------------------------------------------------\nDROP TABLE public.quality_samples;\nCREATE TABLE quality.samples (\n  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  call_id uuid NOT NULL,\n  participant_user_id uuid NOT NULL,\n  captured_at timestamptz NOT NULL,\n  packets_received bigint NOT NULL CHECK (packets_received >= 0),\n  packets_lost bigint NOT NULL CHECK (packets_lost >= 0),\n  jitter_ms numeric(12,3) NOT NULL CHECK (jitter_ms >= 0),\n  rtt_ms numeric(12,3) NOT NULL CHECK (rtt_ms >= 0),\n  bitrate_kbps numeric(14,3) NOT NULL CHECK (bitrate_kbps >= 0),\n  candidate_type varchar(5) NOT NULL CHECK (candidate_type IN ('host', 'srflx', 'prflx', 'relay')),\n  created_at timestamptz NOT NULL DEFAULT now(),\n  UNIQUE (call_id, participant_user_id, captured_at)\n);\n\n-- notifications ---------------------------------------------------------------\n-- Les envois en attente durent 120 secondes au plus : ils ne sont pas repris.\nDROP TABLE public.push_deliveries;\nDROP TABLE public.push_outbox;\nALTER TABLE public.push_subscriptions SET SCHEMA notifications;\nCREATE TABLE notifications.push_deliveries (\n  event_id uuid NOT NULL,\n  subscription_id uuid NOT NULL REFERENCES notifications.push_subscriptions(id) ON DELETE CASCADE,\n  kind varchar(16) NOT NULL CHECK (kind IN ('message', 'call')),\n  conversation_id uuid NOT NULL,\n  sender_id uuid NOT NULL,\n  entity_id uuid NOT NULL,\n  call_mode varchar(5),\n  event_at timestamptz NOT NULL,\n  state varchar(16) NOT NULL DEFAULT 'pending' CHECK (state IN ('pending', 'sent', 'failed', 'expired')),\n  attempts integer NOT NULL DEFAULT 0,\n  available_at timestamptz NOT NULL DEFAULT now(),\n  lease_until timestamptz,\n  PRIMARY KEY (event_id, subscription_id)\n);\nCREATE INDEX push_deliveries_pending_idx ON notifications.push_deliveries (available_at) WHERE state = 'pending';\n\n-- Aucune clé étrangère entre schémas : les références restent des UUID, et le module\n-- propriétaire garantit leur cohérence par ses ports et ses événements.\nDO $$\nDECLARE link record;\nBEGIN\n  FOR link IN\n    SELECT c.conrelid::regclass AS source, c.conname\n    FROM pg_constraint c\n    JOIN pg_class s ON s.oid = c.conrelid\n    JOIN pg_class t ON t.oid = c.confrelid\n    JOIN pg_namespace n ON n.oid = s.relnamespace\n    WHERE c.contype = 'f' AND s.relnamespace <> t.relnamespace\n      AND n.nspname IN ('identity', 'groups', 'messaging', 'files', 'calls', 'quality', 'notifications', 'realtime')\n  LOOP\n    EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', link.source, link.conname);\n  END LOOP;\nEND $$;\n\nALTER TABLE realtime.events ADD CONSTRAINT events_stream_fk FOREIGN KEY (stream_id) REFERENCES realtime.streams(id) ON DELETE CASCADE;\n",
+    "005_call_transport.sql": "ALTER TABLE calls.calls ADD COLUMN first_media_route text CHECK (first_media_route IN ('direct', 'relay'));\n",
+    "006_file_attachment.sql": "SET LOCAL lock_timeout = '3s';\nALTER TABLE files.files ADD COLUMN attached_at timestamptz;\n",
     "007_operations.sql": "CREATE SCHEMA operations;\nCREATE TABLE operations.restart_gate (\n  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),\n  retry_at timestamptz,\n  operation_id uuid,\n  actor_id uuid,\n  target text CHECK (target IN ('app-a','app-b','sfu-1','sfu-2','coturn','supervision')),\n  vm_name text,\n  boot_before double precision,\n  started_at timestamptz,\n  uncertainty_audited boolean NOT NULL DEFAULT false,\n  CHECK (num_nonnulls(operation_id,actor_id,target,vm_name,boot_before,started_at) IN (0,6))\n);\nINSERT INTO operations.restart_gate DEFAULT VALUES;\n\nDO $$ BEGIN\n  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='chatisen_api') THEN\n    GRANT USAGE ON SCHEMA operations TO chatisen_api;\n    GRANT SELECT, UPDATE ON operations.restart_gate TO chatisen_api;\n  END IF;\nEND $$;\n"
   },
-  "contractGaps": [
-    "GET /calls/{id}",
-    "GET /files/{id}",
-    "PATCH /me",
-    "POST /calls/{id}/decline",
-    "POST /calls/{id}/leave",
-    "POST /calls/{id}/quality",
-    "POST /conversations/{id}/files"
-  ],
   "inventory": {
-    "Placement et points d’entrée": [
-      [
-        "Élément",
-        "Valeur",
-        "Portée et preuve"
-      ],
-      [
-        "Projet et hôte",
-        "project-fd23d3d9-a7e8-4002-a7a · instance-20261123-141011",
-        "Une seule instance listée dans le projet, en fonctionnement. Le nom et le projet correspondent aux métadonnées interrogées par SSH."
-      ],
-      [
-        "Région et zone",
-        "europe-west4 (Pays-Bas) · europe-west4-a",
-        "Zone de la VM. Un arrêt de la VM, de son disque ou de la zone interrompt le site."
-      ],
-      [
-        "Calcul",
-        "e2-custom-4-6144 · 4 vCPU · 6 Gio configurés",
-        "Type issu des métadonnées, 4 CPU disponibles dans l’OS, Debian GNU/Linux 13."
-      ],
-      [
-        "VPC et interface",
-        "VPC global default → sous-réseau régional default (europe-west4) → nic0 IPv4. CIDR 10.164.0.0/20, passerelle 10.164.0.1, IP interne éphémère 10.164.0.2",
-        "Concordance entre détails du sous-réseau dans la console, masque et adresse dans les métadonnées de la VM."
-      ],
-      [
-        "Routes du VPC",
-        "10.164.0.0/20 → réseau default, priorité 0. 0.0.0.0/0 → passerelle Internet par défaut, priorité 1000.",
-        "Routes effectives visibles pour le VPC default dans europe-west4. Les priorités de routage et de filtrage appartiennent à des mécanismes distincts."
-      ],
-      [
-        "DNS et entrée publique",
-        "ia-pple.isen.fedyna.fr → 35.214.178.128, IPv4 statique réservée et attachée à nic0, région europe-west4, niveau réseau Standard",
-        "Concordance entre DNS externe, adresse distante HTTPS, console et métadonnées de la VM."
-      ],
-      [
-        "Répartition de charge",
-        "Entrée directe sur l’IPv4 de la VM, puis un seul backend Caddy sur 127.0.0.1:3000",
-        "Aucun LB sur ce trajet. La liste des health checks Compute du projet était vide. Les forwarding rules, backends et LB éventuels ailleurs dans le projet restent à inventorier."
-      ],
-      [
-        "Disque et copies",
-        "Un disque de démarrage zonal Persistent Disk équilibré (pd-balanced), 10 Go affichés, europe-west4-a. /dev/sda1 en ext4 héberge /var/lib/chatisen",
-        "Seul disque attaché d’après la console. Deux snapshots standards prêts relevés en multi-région eu."
-      ],
-      [
-        "Identités",
-        "User entre par HTTPS ; Ops par SSH TCP 22 ; Admin infrastructure par console/API GCP et IAM",
-        "SSH direct authentifié pendant le contrôle. IAM exprime le chemin d’administration cloud. Les rôles réellement attribués et les autres modes d’accès demandent une lecture du projet. Le rôle owner d’un groupe s’applique uniquement à cette conversation."
-      ]
-    ],
-    "Services et responsabilités": [
-      [
-        "Service / emplacement",
-        "Responsabilité et état observé",
-        "Point de contrôle"
-      ],
-      [
-        "DNS du domaine ISEN, externe",
-        "Publie l’enregistrement A du site. Le gestionnaire de la zone DNS reste à identifier dans l’inventaire de l’équipe.",
-        "dig A et AAAA puis comparaison à l’adresse externe de la NIC."
-      ],
-      [
-        "Caddy 2.6.2, VM",
-        "TLS et redirection HTTP ; proxy vers Node pour pages, API et Upgrade WS. Sert directement le lecteur C4 sous /architecture/. Le fichier actif porte aussi le nom historique 35-214-178-128.sslip.io.",
-        "État systemd, domaines et validation HTTPS. Le template Git décrit le site principal."
-      ],
-      [
-        "chatisen.service, VM",
-        "Un processus Node.js 24.14.1 sous utilisateur Unix chatisen. Sert apps/web/public, route /api, publie WS/SSE et lit ou réécrit le document JSON.",
-        "systemctl is-active chatisen ; GET /readyz répond persistence=json-demo."
-      ],
-      [
-        "Front et service worker, navigateur",
-        "HTML, CSS et app.js pour comptes, DM, groupes et appels. sw.js peut notifier quand l’onglet est fermé et ouvrir le fil. Les fichiers sont distribués par le serveur Node de la même VM.",
-        "SHA-256 du bundle ; parcours à 2–3 sessions ; test Web Push avec deux profils persistants."
-      ],
-      [
-        "Stockage local, VM",
-        "/var/lib/chatisen/chatisen.json, propriétaire chatisen, mode 0600, répertoire 0700. Les références entre collections sont résolues par Node.",
-        "stat sur le chemin et findmnt sur le répertoire, sans lecture du contenu privé."
-      ],
-      [
-        "Snapshots Compute Engine, multi-région eu",
-        "La politique default-schedule-1 attachée au disque déclenche une copie quotidienne. Compute Engine assure cette opération.",
-        "Comparer les créations UTC dans le relevé des snapshots et tester séparément la restauration applicative."
-      ],
-      [
-        "Configuration de service, VM",
-        "/etc/chatisen/chatisen.env appartient à root, mode 0600 ; secrets CSRF et VAPID, origine et STUN. systemd lit l’environnement au démarrage.",
-        "Vérifier noms des paramètres du script de déploiement et modes, comparer l’origine et la configuration publique."
-      ],
-      [
-        "OpenSSH et systemd, VM",
-        "Connexion de l’exploitant et supervision des unités caddy/chatisen. Les journaux hôte passent par journald/rsyslog.",
-        "ssh.service actif ; systemctl et journalctl avec privilèges d’exploitation autorisés."
-      ],
-      [
-        "Google Cloud Ops Agent, VM",
-        "Sous-services Fluent Bit et collecteur OpenTelemetry actifs. Leurs ports de supervision locaux sont distincts du port du chat. Cloud Logging/Monitoring sont les destinations habituelles du produit ; la réception, le bucket et la rétention demandent une preuve côté console.",
-        "États systemd et processus propriétaires des sockets 20201/20202 ; rechercher une série et un journal datés dans le projet."
-      ],
-      [
-        "WebRTC et STUN, navigateurs + service externe",
-        "SDP/ICE via Node pour établir l’appel. STUN Google pour découvrir les candidats. Les deux navigateurs transportent le son et l’image entre eux. Le banc GCP n’emploie aucune SFU/TURN applicative dans cette configuration.",
-        "GET /api/config, paire ICE sélectionnée et progression des compteurs inbound-rtp à chaque extrémité."
-      ],
-      [
-        "Web Push, module Node + fournisseurs externes",
-        "Création de l’abonnement, filtrage des sessions/membres, envoi chiffré et remise au service worker du navigateur. Les domaines éligibles sont définis dans push.mjs.",
-        "Vérifier abonnement, suppression après déconnexion et réception après fermeture de l’onglet."
-      ],
-      [
-        "Services de plateforme de l’hôte",
-        "Guest agent GCE, OS Config, mises à jour Debian, réseau/résolution/horloge systemd. L’hôte exécute aussi cron, Exim sur loopback et services système Debian.",
-        "Inventaire des unités actives ; Docker, PostgreSQL, Tailscale et nftables.service déclarés inactifs au contrôle."
-      ],
-      [
-        "Banc R01, ailleurs que sur le trajet public",
-        "Nginx, web React, API Fastify, migration, PostgreSQL, LiveKit, Prometheus et Grafana. Décrit sous infra/compose pour la recette.",
-        "Les 8 entrées de services dans Compose. Déplier « Assemblage Compose local » dans le lecteur."
-      ]
-    ],
-    "Flux nommés": [
-      [
-        "Flux",
-        "Origine → destination",
-        "Protocole et données",
-        "Autorisation ou observation"
-      ],
-      [
-        "F01 · Résolution",
-        "Navigateur → résolveur DNS → zone du domaine",
-        "Nom du site, réponse A publique. Le transport vers le résolveur dépend du poste.",
-        "Lecture publique ; vérifier la réponse et son TTL lors de la reconstruction."
-      ],
-      [
-        "F02 · Entrée User",
-        "Navigateur → IPv4 de la VM → filtrage VPC → Caddy",
-        "TCP 80 redirige. HTTPS/WSS sur TCP 443. Caddy écoute aussi UDP 443 pour HTTP/3.",
-        "TLS au frontal ; reachabilité publique de l’UDP à confirmer. Le navigateur n’a besoin d’aucun VPN."
-      ],
-      [
-        "F03 · Distribution",
-        "Caddy → serveur Node sur la même VM, ou fichiers du lecteur",
-        "HTTP/1.1 et Upgrade via 127.0.0.1:3000 ; /architecture/ servi par Caddy depuis le clone",
-        "Les assets du front sont publics. Sur les routes privées Node vérifie le cookie et les droits."
-      ],
-      [
-        "F04 · Identité",
-        "Navigateur → routeur → identité → document JSON",
-        "POST /api/auth/register, login, logout ; GET /api/auth/me. Cookie __Host-chatisen ; secret mot de passe dérivé par scrypt, token de session haché",
-        "Session limitée à 24 h. Vérifications CSRF pour mutations gardées, règles propres à chaque route."
-      ],
-      [
-        "F05 · Direct, groupe, envoi",
-        "Navigateur → messagerie dans Node",
-        "HTTPS POST /api/conversations puis /api/conversations/{id}/messages. Historique par GET. Retrait de membre par DELETE",
-        "Membre actif pour lire et écrire, owner pour retirer ; id de commande clientMessageId ; numéro d’ordre par conversation."
-      ],
-      [
-        "F06 · Persistance",
-        "Modules Node → mémoire du processus → système de fichiers de la VM",
-        "Lecture initiale, writeFileSync du JSON complet. Comptes, sessions, conversations, membres, messages, appels, abonnements Push, pièces préexistantes",
-        "Accès Unix du service ; aucune connexion SQL dans ce chemin. Une seule instance écrivaine, pas de transaction ni de réplication applicative."
-      ],
-      [
-        "F07 · Livraison chat",
-        "Node → clients abonnés du fil",
-        "Upgrade /api/ws puis message.created ; GET /api/events?conversationId=… offre SSE. Accès depuis Internet via Caddy/TLS.",
-        "Contrôle d’origine et de session aux points d’entrée, appartenance revalidée avant diffusion. Le front utilise la socket et rafraîchit aussi sa liste."
-      ],
-      [
-        "F08 · Établissement d’appel",
-        "Navigateurs → routeur appels ; navigateurs → STUN Google",
-        "POST /api/conversations/{id}/calls ; answer/end/signal ; SDP et candidats ICE ciblés par session via WS ; découverte STUN sur 19302",
-        "Direct à deux membres, site HTTPS et permissions micro/caméra. Le STUN reçoit des métadonnées réseau."
-      ],
-      [
-        "F09 · Média",
-        "Navigateur appelant ↔ navigateur correspondant",
-        "ICE puis audio/vidéo DTLS-SRTP sur la paire négociée, ports dynamiques ; signalisation séparée",
-        "Source des statistiques = navigateur. Les restrictions NAT peuvent empêcher la liaison. Les pistes ne transitent pas par le disque ou par Caddy."
-      ],
-      [
-        "F10 · Envoi Push",
-        "Navigateur → API d’abonnement ; Node → fournisseur push par HTTPS 443 sortant",
-        "/api/push/config et /api/push/subscriptions ; notification chiffrée contenant type, conversationId, messageId et senderName, TTL 120 s",
-        "Consentement navigateur, association à la session, membre actif et session valide au moment de l’envoi."
-      ],
-      [
-        "F11 · Réveil",
-        "Fournisseur push → service worker du destinataire",
-        "Transport de remise géré par le navigateur. Notification puis retour au fil au clic",
-        "Cette remise ne crée aucun port entrant sur la VM. La disponibilité dépend du fournisseur et du poste."
-      ],
-      [
-        "F12 · Exploitation",
-        "Poste Ops → IP publique de la VM → sshd → systemd/journaux",
-        "SSH TCP 22 par clé ; gestion locale des unités, certificats et checkout. Sorties de maintenance HTTPS pour Git, runtime et dépendances",
-        "Accès direct vérifié. Source autorisée par le VPC et droits sudo/IAM à distinguer. Dépôts, registres et ACME sont des dépendances d’exploitation."
-      ],
-      [
-        "F13 · Administration",
-        "Admin infrastructure → console/API Google Cloud → projet et ressources",
-        "HTTPS TCP 443 vers Google ; inventaire, IAM, VPC et configuration des VM/disques, selon les droits",
-        "Aucun portail admin global dans le code de la démo. Le propriétaire d’un groupe suit F02/F05 avec son compte applicatif."
-      ],
-      [
-        "F14 · Observabilité",
-        "Ops/jury → Caddy → Node ; agent hôte → services d’observabilité Google si configurés",
-        "/healthz, /readyz, /metrics ; séries utilisateurs/messages. Agent Fluent Bit et collecteur OpenTelemetry présents",
-        "Les deux premières sondes décrivent le processus. La sonde json-demo n’effectue pas de contrôle d’écriture disque. Confirmer l’ingestion et la rétention depuis le projet."
-      ],
-      [
-        "F15 · Copie du disque",
-        "Disque pd-balanced en europe-west4-a → service de snapshots Compute Engine → stockage multi-région eu",
-        "Capture planifiée du disque de démarrage par la plateforme. Fréquence quotidienne selon default-schedule-1.",
-        "Deux snapshots prêts observés. Aucun port à ouvrir sur la VM pour ce flux. Cohérence métier, rétention et restauration restent à vérifier."
-      ],
-      [
-        "F16 · Intégration continue",
-        "Contributeur → dépôt GitHub privé → runner GitHub Actions",
-        "Déclenchement sur pull request et push sur main. Installation verrouillée, builds, contrôle de Compose, tests PostgreSQL et Chromium.",
-        "Consulter le résultat associé au SHA de la PR. Le workflow r01.yml valide le candidat et archive les traces des tests."
-      ],
-      [
-        "F17 · Livraison sur la VM",
-        "Ops via F12, puis VM → dépôt GitHub privé",
-        "Récupération Git puis sélection d’un SHA de main dans /opt/chatisen/app. Une modification des dessins devient lisible via Caddy.",
-        "Livraison déclenchée par Ops. Vérifier la provenance du SHA, les fichiers publics et la disponibilité."
-      ]
-    ],
-    "Règles VPC visibles sur nic0": [
-      [
-        "Règle VPC · entrée autorisée, logs désactivés",
-        "Priorité",
-        "Source IPv4",
-        "Protocole / ports",
-        "Cible"
-      ],
-      [
-        "default-allow-http",
-        "1000",
-        "0.0.0.0/0",
-        "TCP 80",
-        "Tag http-server"
-      ],
-      [
-        "default-allow-https",
-        "1000",
-        "0.0.0.0/0",
-        "TCP 443",
-        "Tag https-server"
-      ],
-      [
-        "allow-tcp-27028-instance",
-        "1000",
-        "0.0.0.0/0",
-        "TCP 27028",
-        "Tag instance-27028-codex"
-      ],
-      [
-        "default-allow-health-check",
-        "1000",
-        "35.191.0.0/16, 130.211.0.0/22, 209.85.152.0/22, 209.85.204.0/22",
-        "TCP tous ports",
-        "Tag lb-health-check"
-      ],
-      [
-        "default-allow-ssh",
-        "65534",
-        "0.0.0.0/0",
-        "TCP 22",
-        "Toutes les VM du VPC"
-      ],
-      [
-        "default-allow-rdp",
-        "65534",
-        "0.0.0.0/0",
-        "TCP 3389",
-        "Toutes les VM du VPC"
-      ],
-      [
-        "default-allow-icmp",
-        "65534",
-        "0.0.0.0/0",
-        "ICMP",
-        "Toutes les VM du VPC"
-      ],
-      [
-        "default-allow-internal",
-        "65534",
-        "10.128.0.0/9",
-        "TCP et UDP 0–65535, ICMP",
-        "Toutes les VM du VPC"
-      ]
-    ],
-    "Pare-feu et exposition": [
-      [
-        "Chemin",
-        "Filtrage VPC visible",
-        "Service ou résultat observé"
-      ],
-      [
-        "User → TCP 80 et 443",
-        "Deux autorisations IPv4 publiques, priorité 1000, ciblent les tags web de la VM.",
-        "Caddy accepte TCP, redirige HTTP et termine TLS. HTTPS/WSS est relayé vers Node sur loopback."
-      ],
-      [
-        "User → UDP 443",
-        "La règle HTTPS publique listée couvre TCP. Aucune des huit règles relevées n’autorise UDP 443 depuis 0.0.0.0/0.",
-        "Caddy écoute en UDP 443. La disponibilité d’HTTP/3 depuis Internet reste non démontrée."
-      ],
-      [
-        "Ops → TCP 22",
-        "Autorisé depuis 0.0.0.0/0 pour toutes les VM, priorité 65534.",
-        "sshd écoutait et la connexion SSH directe par clé a réussi depuis le poste de contrôle. IAP, OS Login et origines effectives complètes à vérifier."
-      ],
-      [
-        "TCP 27028 et TCP 3389",
-        "Autorisations publiques visibles via le tag dédié pour 27028 et pour toutes les VM du VPC pour 3389.",
-        "Aucune écoute sur ces deux ports dans ss. Les utilisateurs accèdent au chat par HTTPS 443."
-      ],
-      [
-        "Sources internes et plages de health check",
-        "La règle interne autorise TCP/UDP/ICMP depuis 10.128.0.0/9. La règle health check autorise TCP depuis les quatre plages indiquées.",
-        "Ops Agent écoute sur TCP 20201/20202. L’accessibilité dépend de l’origine et du filtrage effectif. Aucun accès public à ces services n’a été démontré."
-      ],
-      [
-        "Services sur loopback",
-        "La portée d’une règle VPC et l’adresse d’écoute du processus se vérifient séparément.",
-        "Node TCP 3000, API Caddy TCP 2019, SMTP TCP 25 et résolveur local sur 53. Node reçoit le trafic public via Caddy."
-      ],
-      [
-        "Autres écoutes et sorties",
-        "ICMP public figure au niveau VPC. Politiques egress et règles locales actives à confirmer.",
-        "Résolution locale TCP/UDP 5355, DHCP sur l’interface. Le navigateur contacte STUN et son pair. La VM envoie les notifications Push en HTTPS."
-      ]
-    ],
-    "Copies du disque en Europe": [
-      [
-        "Objet",
-        "Observation datée",
-        "Portée"
-      ],
-      [
-        "Politique default-schedule-1",
-        "Quotidienne, fenêtre affichée 22 h–23 h. Fuseau de cette fenêtre non précisé dans la vue consultée.",
-        "Attachée au disque de démarrage de la VM. Durée de conservation et comportement à la suppression du disque à vérifier dans la politique."
-      ],
-      [
-        "Snapshot du 23 novembre 2026",
-        "Création à 22:03:17 UTC · standard, planifié, prêt · 1,13 Go affichés",
-        "Multi-région eu, source disque instance-20261123-141011."
-      ],
-      [
-        "Snapshot du 24 novembre 2026",
-        "Création à 22:03:17 UTC · standard, planifié, prêt · 200,78 Mo affichés",
-        "Même disque source et multi-région eu. Tailles ponctuelles de la console. Le stockage facturé sur un mois dépend aussi de leur durée de conservation."
-      ]
-    ],
     "Retours de la deuxième revue": [
       [
         "Remarque du professeur",
@@ -1382,7 +833,7 @@ const architecture = {
       ],
       [
         "Placer les fonctions futures dès maintenant, en les marquant",
-        "Tout le périmètre est dessiné. Orange pointillé : V2.",
+        "Les vues indiquent le statut des extensions et des évolutions.",
         "Toutes les vues"
       ],
       [
@@ -1405,7 +856,7 @@ const architecture = {
       [
         "Client statique",
         "React/Vite produit HTML, CSS, JS et sw.js, servis par Nginx sur les deux VM.",
-        "Même digest d'image dans les deux zones, deux sessions distinctes."
+        "Digests des deux zones et sessions vérifiés. Comparaison du build servi par chaque VM à vérifier."
       ],
       [
         "Sens du CD",
@@ -1415,7 +866,7 @@ const architecture = {
       [
         "STUN auto-hébergé",
         "coturn en europe-west4, plus de STUN Google dans la cible.",
-        "Candidats srflx et relay obtenus avec coturn seul."
+        "Relais forcé essayé. Candidat srflx avec coturn seul à vérifier."
       ],
       [
         "Stockage relationnel",
@@ -1433,98 +884,98 @@ const architecture = {
         "Attendu",
         "Niveau",
         "Conception retenue",
-        "État au 26/11",
+        "État documenté",
         "Critère de recette"
       ],
       [
         "Authentication and user management",
         "Socle",
         "Module identity : comptes, Argon2id, sessions opaques, profils. Rôle admin en V2.",
-        "Démo en ligne (scrypt). apps/api : Argon2id.",
+        "En ligne : Argon2id, sessions révocables, auth_request, rôle admin. Accès vérifiés le 27/11 ([relevé](../etudes/recette-cible.md)). L’ancienne démo utilisait scrypt.",
         "Inscription, connexion, déconnexion, session révoquée refusée."
       ],
       [
         "Private and group messaging",
         "Socle",
         "Modules groups et messaging.",
-        "Démo : privé, création de groupe, retrait. apps/api : gestion de groupe complète.",
+        "En ligne : conversations privées et groupes ; un tiers ne lit rien ([relevé](../etudes/recette-cible.md)).",
         "Un tiers ne lit aucun message."
       ],
       [
         "Real-time delivery and history",
         "Socle",
         "WebSocket, journal numéroté, historique paginé.",
-        "Démo en ligne. apps/api : reprise par afterSeq.",
+        "En ligne : livraison à 6 WebSocket derrière le load balancer ([relevé](../etudes/recette-cible.md)). Reprise `afterSeq` couverte par des tests de CI, coupure contrôlée en ligne à vérifier.",
         "Après coupure, aucun message perdu ni doublé."
       ],
       [
         "One-to-one voice call",
         "Socle",
         "WebRTC pair-à-pair, signalisation par le serveur, ICE avec coturn.",
-        "Démo en ligne avec STUN Google, sans TURN.",
+        "En ligne : son reçu en direct et par coturn ([relevé](../etudes/recette-cible.md)). Reste : deux réseaux distincts.",
         "Son reçu entre deux réseaux, y compris en relais forcé."
       ],
       [
         "One-to-one video call",
         "Socle",
         "Même chemin que la voix, piste vidéo en plus.",
-        "Démo en ligne avec STUN Google, sans TURN.",
+        "En ligne : images décodées en direct et par coturn ([relevé](../etudes/recette-cible.md)). Reste : deux réseaux distincts.",
         "Images décodées des deux côtés."
       ],
       [
         "Basic deployment and monitoring",
         "Socle",
         "Docker Compose, CD, Prometheus, Grafana, Cloud Logging.",
-        "Démo : VM GCP, sondes et deux compteurs. Compose local avec Grafana. CD automatique après CI verte.",
+        "Livraison approuvée et digests vérifiés le 28/11. Onze cibles Prometheus et quatre règles chargées le 27/11. Réception de l’alerte externe et recherche dans le bucket régional à vérifier.",
         "Déploiement reproductible, alerte visible sur panne."
       ],
       [
         "Multi-participant video conferences",
         "Extension V2",
         "SFU LiveKit auto-hébergé, jeton de salle court.",
-        "Admission expérimentale dans apps/api, désactivée par défaut.",
+        "En ligne : conférence à trois, y compris par le relais, avec retrait d’un membre ([relevé](../etudes/recette-cible.md)). Reste : à quatre.",
         "Conférence à quatre, pistes reçues."
       ],
       [
         "File sharing",
         "Extension V2",
         "Cloud Storage, URL signées, métadonnées en SQL.",
-        "À faire. Table attachments présente.",
+        "En ligne : envoi vérifié par le serveur, téléchargement à l’identique, refus attendus ([relevé](../etudes/recette-cible.md)).",
         "Envoi et lecture réservés aux membres."
       ],
       [
         "Screen sharing",
         "Extension V2",
         "getDisplayMedia, remplacement de piste (à deux) ou piste publiée (SFU).",
-        "À faire.",
+        "Implémenté. Écran réel et conférence à vérifier.",
         "L'écran partagé est reçu, l'arrêt rend la caméra."
       ],
       [
         "Connection recovery",
         "Extension",
         "Reprise WebSocket par afterSeq. ICE restart pour les appels.",
-        "Reprise WebSocket codée. ICE restart à faire.",
+        "Reprise WebSocket et ICE restart implémentés. Changement de réseau à vérifier.",
         "Changer de réseau pendant un appel et un échange."
       ],
       [
         "Communication quality indicators",
         "Extension V2",
         "getStats() toutes les 5 s, indicateur dans l'appel, envoi par lot.",
-        "Table quality_samples seule.",
+        "En ligne : indicateur affiché, mesures enregistrées ([relevé](../etudes/recette-cible.md)). Reste : essai sur réseau bridé.",
         "L'indicateur se dégrade sur réseau bridé."
       ],
       [
         "More advanced access control",
         "Extension",
         "Rôles de groupe, rôle moderator et admin global, journal d'audit.",
-        "owner et member codés. Le reste à faire.",
+        "Rôles en ligne, matrice couverte par des tests de CI. Contrôle complet en cible à vérifier.",
         "Matrice des droits testée route par route."
       ],
       [
         "Improved scalability and availability",
         "Extension",
         "2 VM sur 2 zones, API sans état durable, SQL HA, MIG autoréparant.",
-        "Cible. La démo a une seule VM.",
+        "Arrêt d’une VM applicative et d’un SFU essayés ([relevé](../etudes/recette-cible.md)). Première livraison ordonnée observée avec une coupure. Attente corrigée du load balancer à vérifier.",
         "Arrêt d'une VM : le service continue."
       ],
       [
@@ -1552,7 +1003,7 @@ const architecture = {
         "Security testing",
         "Investigation",
         "Tests d'accès, pnpm audit, Trivy, OWASP ZAP sur banc.",
-        "Tests de sécurité partiels dans le dépôt.",
+        "Tests d’accès, de passerelle et de contrat, audit de dépendances et Trivy en CI. ZAP sur banc à faire.",
         "Constats classés, corrigés ou assumés."
       ],
       [
@@ -1592,7 +1043,7 @@ const architecture = {
         "Conversations privées et de groupe, membres, rôles, contrôle d'accès.",
         "identity",
         "groups : conversations, members, creation_commands",
-        "AccessPolicy, ConversationDirectory",
+        "AccessPolicy",
         "MVP"
       ],
       [
@@ -1621,7 +1072,7 @@ const architecture = {
       ],
       [
         "quality",
-        "Mesures getStats(), indicateurs, export.",
+        "Mesures getStats() et synthèse par appel. Export anonymisé à réaliser pour l’étude.",
         "calls",
         "quality : samples",
         "QualityReport",
@@ -1652,18 +1103,18 @@ const architecture = {
       ],
       [
         "Load balancer",
-        "External Application Load Balancer global, certificat géré.",
+        "Load balancer applicatif externe régional, adresse réservée, certificat public posé par l’équipe (§14).",
         "HTTPS et WSS 443, redirection 80, backends en HTTPS 8443. Retrait d'un backend défaillant."
       ],
       [
         "Réseau",
-        "VPC chatisen-cible : app 10.40.10.0/24, média 10.40.20.0/24, ops 10.40.30.0/24. PSA 10.40.32.0/20 proposée.",
+        "VPC chatisen-cible : app 10.40.10.0/24, média 10.40.20.0/24, ops 10.40.30.0/24. Proxys régionaux 10.40.50.0/24, accès privé aux services gérés 10.40.32.0/20.",
         "VM app sans IP publique, sortie par Cloud NAT."
       ],
       [
         "VM applicatives",
         "MIG régional de 2 VM Debian 13, zones a et b. Docker Compose : nginx, api, cloud-sql-proxy, node-exporter.",
-        "Mêmes digests sur les deux VM. Une VM en échec est recréée."
+        "Digests vérifiés le 28/11. Autoréparation du groupe."
       ],
       [
         "API",
@@ -1673,12 +1124,12 @@ const architecture = {
       [
         "PostgreSQL",
         "Cloud SQL PostgreSQL 17 régional HA, IP privée.",
-        "Sauvegardes et PITR vérifiés par une restauration."
+        "Sauvegardes en multi-région `eu` et PITR. 14 contrôles de contenu identiques dans une restauration isolée."
       ],
       [
         "coturn",
         "VM dédiée, IPv4 réservée, certificat public.",
-        "STUN et TURN UDP 3478, TLS 5349. Candidats srflx et relay observés."
+        "STUN et TURN UDP 3478, TLS 5349. Relais essayé. Candidat srflx à vérifier."
       ],
       [
         "Supervision",
@@ -1687,18 +1138,18 @@ const architecture = {
       ],
       [
         "Journaux",
-        "Ops Agent vers Cloud Logging.",
-        "Recherche par requestId, rétention et région vérifiées."
+        "Ops Agent vers le bucket Cloud Logging de la cible en `europe-west4`, rétention 30 jours.",
+        "Corrélation locale par requestId et envoi à Cloud Logging observés. Recherche régionale à vérifier."
       ],
       [
         "SFU (V2)",
         "2 VM LiveKit, une par zone.",
-        "Une salle sur un nœud à la fois. Reconnexion si un nœud tombe."
+        "Une salle sur un nœud à la fois. Ouverture d’une salle sur le SFU restant essayée, reprise d’une salle active à vérifier."
       ],
       [
         "Redis (V2)",
-        "Memorystore Standard, IP privée, TLS et AUTH.",
-        "Coordination des SFU. Inutile pour le MVP."
+        "Memorystore Redis 7.2 Standard HA, 1 Go, IP privée, TLS et AUTH.",
+        "Coordination des deux SFU."
       ],
       [
         "Fichiers (V2)",
@@ -1707,8 +1158,8 @@ const architecture = {
       ],
       [
         "Livraison",
-        "GitHub Actions, OIDC et Workload Identity Federation, Artifact Registry.",
-        "Aucune clé JSON stockée."
+        "GitHub Actions (`cible-images`, `cible`), identité fédérée OIDC, Artifact Registry et Cloud Run Job.",
+        "Approbation avant migration et canari APP-A."
       ]
     ],
     "Pare-feu de la cible": [
@@ -1719,58 +1170,64 @@ const architecture = {
         "Recette"
       ],
       [
-        "Entrée LB (hors VPC)",
-        "Internet → frontend géré.",
-        "TCP 443, TCP 80 redirigé.",
-        "TLS, WSS et redirection."
+        "Frontal hors VPC",
+        "Internet → load balancer régional.",
+        "TCP 443, TCP 80 redirigé en 308.",
+        "HTTPS et WebSocket observés, redirection à vérifier."
       ],
       [
         "FW1",
-        "Proxys et sondes GCP 35.191.0.0/16 et 130.211.0.0/22 → VM app.",
-        "TCP 8443 seulement.",
-        "Backends sains, accès direct refusé."
+        "Proxys 10.40.50.0/24 et sondes GCP 35.191.0.0/16, 130.211.0.0/22 → tag `app`.",
+        "TCP 8443.",
+        "Arrêt d’une VM essayé. Refus d’accès direct et attente stable du LB à vérifier."
       ],
       [
         "FW2",
-        "IAP 35.235.240.0/20 → VM ; vers la VM de supervision pour Grafana.",
-        "TCP 22, et 3000 sur la supervision.",
-        "Accès par IAP, refus depuis Internet."
+        "IAP 35.235.240.0/20 → tags `app`, `ops`, `turn`, `sfu`.",
+        "TCP 22, et TCP 3000 vers `ops` pour Grafana.",
+        "IAP et refus hors IAM à vérifier."
       ],
       [
         "FW3",
-        "VM de supervision → VM app et média.",
-        "TCP 9091, 9100, 9641 (coturn), 6789 (LiveKit, V2).",
-        "Cibles Prometheus à l'état up."
+        "Tag `ops` → tags `app`, `turn`, `sfu`.",
+        "TCP 9091, 9100, 9641 (coturn), 6789 (LiveKit).",
+        "11 cibles sur 11 observées le 27/11."
       ],
       [
         "FW4",
-        "Internet → coturn.",
-        "UDP 3478 et TCP 5349, allocations authentifiées.",
-        "Identifiant expiré refusé."
+        "Internet → tag `turn`.",
+        "UDP 3478, TCP 5349 et TCP 80 pour ACME. Allocations TURN authentifiées.",
+        "Relais essayé. Expiration et renouvellement à vérifier."
       ],
       [
         "FW5",
-        "Internet → coturn, relais. Les pairs sont des navigateurs.",
-        "UDP 49160–49200, pairs privés interdits dans coturn.",
-        "Appel en relais forcé réussi ; relais vers 10.0.0.0/8 refusé."
+        "Internet → tag `turn`.",
+        "UDP 49160–49200, pairs privés filtrés par coturn.",
+        "Relais forcé essayé. Refus des pairs privés à vérifier sur banc."
       ],
       [
-        "FW6 (V2)",
-        "Internet → SFU ; sous-réseau app → SFU.",
-        "UDP 7882, TCP 7881 ; TCP 7880 depuis l'app seulement.",
-        "API du SFU injoignable depuis Internet."
+        "FW6",
+        "Internet → tag `sfu` pour le média. Tag `app` → tag `sfu` pour l’API.",
+        "UDP 7882 et TCP 7881 publics, TCP 7880 réservé aux VM app.",
+        "Conférence essayée. Refus d’accès direct à l’API à vérifier."
       ],
       [
-        "FW7 (lot D)",
-        "VM app → VM de supervision.",
-        "TCP 9090 privé, étiquettes réseau `app` et `ops`.",
-        "Prometheus joignable depuis les VM app, refusé depuis Internet et les VM média."
+        "FW7",
+        "Tag `app` → tag `ops`.",
+        "TCP 9090 privé pour la console.",
+        "Accès depuis les VM app et refus depuis Internet et les VM média à vérifier."
       ],
       [
-        "Tout autre entrant",
-        "Toute source → toutes les VM.",
-        "Refusé. Ni SSH public, ni 5432, ni 3000 public, ni 9090 public.",
-        "Balayage de ports externe."
+        "ACME du site",
+        "Tag `app` → tag `ops`.",
+        "TCP 8080, distinct de FW7.",
+        "Chemin du défi à vérifier au renouvellement."
+      ],
+      [
+        "Autres entrées",
+        "Toute source → VM.",
+        "Refus implicite du VPC.",
+        "Exposition TCP/UDP à vérifier sur banc."
       ]
     ],
     "Flux de la cible": [
@@ -1782,165 +1239,165 @@ const architecture = {
       ],
       [
         "T01 · DNS",
-        "Navigateurs → DNS de l'ISEN",
-        "Nom web vers le LB, nom TURN vers coturn.",
-        "Résolution depuis deux réseaux."
+        "Navigateurs → résolveur public",
+        "DNS de l’école pour le web, `sslip.io` pour coturn. IP web réaffectée au LB.",
+        "Bascule sans changement DNS observée. Deux réseaux à vérifier."
       ],
       [
         "T02 · Entrée",
-        "Navigateurs → load balancer",
-        "HTTPS et WSS TCP 443, 80 redirigé.",
-        "Certificat et handshake WSS."
+        "Navigateurs → LB régional",
+        "HTTPS/WSS TCP 443, HTTP 80 redirigé, certificat public posé par l’équipe.",
+        "Sessions et WSS observées. Redirection et échéance à vérifier."
       ],
       [
         "T03 · Distribution",
-        "Load balancer → Nginx a et b",
-        "HTTPS 8443 sur le réseau privé, sondes /healthz-edge.",
-        "Backend arrêté retiré."
+        "LB → Nginx a et b",
+        "HTTPS 8443. Sondes LB `/healthz-edge` relayées à `/readyz`. Le MIG a sa propre sonde.",
+        "Arrêt d’une VM essayé. Attente stable à vérifier en livraison."
       ],
       [
         "T04 · Statique",
         "Nginx → navigateurs",
-        "Build React et /sw.js.",
-        "Même build sur les deux VM."
+        "Build React, `/sw.js` et `/architecture/` depuis l’image edge.",
+        "Lecteur comparé à la bascule, digests vérifiés le 28/11."
       ],
       [
         "T05 · Routage",
         "Nginx → API",
-        "REST /api/v1 et upgrade WebSocket sur le réseau Docker.",
-        "Port 3000 injoignable hors de la VM."
+        "HTTP dans Docker sur la VM, port 3000. REST `/api/v1` et WebSocket `/api/v1/ws`.",
+        "Métriques et contrôle interne absents du frontal lors de l’essai. Exposition du port API à vérifier sur banc."
       ],
       [
         "T06 · Authentification",
-        "Navigateur → identity, puis Nginx → identity",
-        "Argon2id, session opaque, cookie, CSRF, puis auth_request.",
-        "Session reconnue sur l'autre VM, refusée après déconnexion."
+        "Navigateur → identity, Nginx → identity",
+        "Argon2id, session opaque, cookie, CSRF, `auth_request`.",
+        "Session reconnue puis révoquée sur les deux VM, limite de débit observée."
       ],
       [
         "T07 · Écriture",
         "messaging → PostgreSQL",
         "Clé client, droit, numéro, message, événement et outbox en une transaction.",
-        "Envois concurrents sans doublon."
+        "Renvoi sans doublon observé, concurrence à vérifier."
       ],
       [
         "T08 · Temps réel",
         "API a et b → navigateurs",
-        "LISTEN/NOTIFY, lecture du journal, WSS par topics, reprise afterSeq.",
-        "Deux clients sur deux VM, coupure sans trou."
+        "LISTEN/NOTIFY, journal, WSS par topics, reprise `afterSeq`.",
+        "Six WebSocket derrière le LB. Reconnexion sans perte à vérifier en cible."
       ],
       [
         "T09 · Données",
-        "API → Cloud SQL",
-        "cloud-sql-proxy, mTLS, IP privée.",
-        "Base injoignable depuis Internet."
+        "API → Cloud SQL Auth Proxy → Cloud SQL",
+        "Tunnel authentifié et chiffré sur IP privée. Rôle `chatisen_api` limité aux données.",
+        "Rôle en service et ancien accès retiré. DDL couvert sur base jetable. Absence d’accès SQL public à vérifier."
       ],
       [
         "T10 · Signalisation",
         "Navigateur → calls → correspondant",
-        "Offre, réponse et candidats : REST à l'aller, topic user au retour.",
-        "Seuls les deux participants reçoivent les signaux."
+        "Offre, réponse et candidats via REST à l’aller, topic `user:{id}` au retour.",
+        "Appels observés, isolation des signaux à vérifier en cible."
       ],
       [
         "T11 · Média direct",
         "Navigateur A ↔ navigateur B",
-        "WebRTC, ICE, DTLS-SRTP, sans passer par les VM applicatives.",
-        "Paire ICE sélectionnée de type host ou srflx."
+        "WebRTC, ICE, DTLS-SRTP, hors des VM app.",
+        "Son et image simulés reçus sur un poste. Deux réseaux à vérifier."
       ],
       [
         "T12 · STUN et TURN",
         "Navigateurs ↔ coturn",
-        "STUN et TURN UDP 3478, TLS 5349, relais UDP 49160–49200.",
-        "srflx obtenu, puis appel en relais forcé."
+        "STUN et TURN UDP 3478, TURN/TLS TCP 5349, relais UDP 49160–49200. Identifiants bornés par la session et une heure.",
+        "Relais observé. `srflx`, expiration et deux réseaux à vérifier."
       ],
       [
-        "T13 · Conférence (V2)",
-        "API → SFU ; navigateurs ↔ SFU ; SFU ↔ Redis",
-        "Jeton de salle court, média UDP 7882 ou TCP 7881, coordination Redis.",
-        "Conférence à quatre."
+        "T13 · Conférence",
+        "Navigateurs ↔ SFU, Nginx et API → SFU, SFU ↔ Redis",
+        "Jeton de salle 60 s. TCP 7880 privé, média UDP 7882 ou TCP 7881 et coordination Redis avec TLS/AUTH.",
+        "Trois participants en direct et par relais, retrait d’un membre et ouverture après arrêt du SFU 1. Quatre participants et reprise d’une salle active à vérifier."
       ],
       [
         "T14 · Envoi Push",
         "notifications → fournisseur",
-        "HTTPS 443 via Cloud NAT, VAPID, contenu chiffré, TTL 120 s.",
-        "Droits, expiration et retries."
+        "HTTPS 443 via Cloud NAT, VAPID, contenu chiffré, 120 s (message), 45 s (appel).",
+        "Remise Chrome observée. Expiration, droits et reprises à vérifier en cible."
       ],
       [
         "T15 · Remise Push",
         "Fournisseur → service worker",
-        "Réveil de /sw.js, showNotification, clic vers le fil.",
-        "Notification onglet fermé."
+        "Réveil de `/sw.js`, notification et clic vers le fil.",
+        "Chrome observé. Autres navigateurs et révocation complète à vérifier."
       ],
       [
         "T16 · Exploitation",
-        "Ops et Admin → GCP",
-        "IAP et OS Login pour SSH et Grafana, console avec MFA.",
-        "Refus hors IAM."
+        "Exploitant → Google Cloud",
+        "IAP et OS Login pour SSH, tunnel IAP vers Grafana. Console/API GCP via IAM, MFA attendu.",
+        "Accès et refus hors IAM à vérifier."
       ],
       [
         "T17 · Observabilité",
-        "VM → Prometheus et Cloud Logging",
-        "Métriques collectées toutes les 15 s, journaux centralisés.",
-        "Alerte sur API arrêtée."
+        "Prometheus → VM, Ops Agent → Cloud Logging",
+        "Collecte toutes les 15 s, journaux structurés, bucket régional, alerte externe Cloud Monitoring.",
+        "11 cibles et 4 règles chargées. Corrélation locale et envoi observés. Recherche régionale et déclenchement d’une alerte sur panne à vérifier."
       ],
       [
         "T18 · Images",
-        "GitHub Actions CI → Artifact Registry",
-        "HTTPS, identité fédérée, images par digest.",
-        "Commit relié au digest."
+        "GitHub Actions `cible-images` → Artifact Registry",
+        "CI verte sur le SHA exact de `main`, audit, analyse des images et publication par digest avec `sa-images` fédéré.",
+        "Digests vérifiés le 28/11. Traçabilité du SHA à l’image à vérifier lors de la prochaine livraison."
       ],
       [
         "T19 · Déploiement",
-        "GitHub Actions CD → API GCP",
-        "Migration par Cloud Run Job, puis mise à jour progressive du MIG.",
-        "Retour au digest précédent."
+        "GitHub Actions `cible` → Google Cloud",
+        "Approbation, `sa-deploy`, Cloud Run Job, canari APP-A puis APP-B après 90 s de contrôles stables (digests, LB et sonde publique).",
+        "Première livraison avec une coupure d’environ 45 s. Après correction, la livraison suivante n’a montré aucun échec à la surveillance externe. Retour arrière à vérifier en cible."
       ],
       [
-        "T20 · Lecture d'image",
+        "T20 · Lecture d’image",
         "VM → Artifact Registry",
-        "Pull par digest avec un compte de service lecteur.",
-        "Digest effectif comparé."
+        "Récupération par digest avec le compte lecteur. Digests actifs publiés dans les attributs de VM et les métriques.",
+        "Digests vérifiés le 28/11."
       ],
       [
         "T21 · Reprise",
-        "Cloud SQL → sauvegardes et restauration",
-        "PITR, restauration isolée.",
-        "RPO et RTO mesurés."
+        "Cloud SQL → sauvegardes et clone isolé",
+        "Sauvegardes en `eu`, PITR.",
+        "14 contrôles de contenu identiques sur 14. Perte de données (RPO) et délai de reprise (RTO) à mesurer."
       ],
       [
-        "T22 · Fichiers (V2)",
+        "T22 · Fichiers",
         "Navigateur ↔ Cloud Storage",
-        "URL signée par l'API, octets envoyés et lus directement en HTTPS.",
-        "URL expirée et non-membre refusés."
+        "PUT/GET HTTPS signés, fiche SQL, contrôle d’intégrité, plafond 25 Mio et nettoyage.",
+        "Intégrité et refus observés. Expiration et nettoyage à vérifier."
       ],
       [
         "T23 · Console",
         "Navigateur admin → Nginx → API",
-        "Page React chargée à la demande, API REST, session et CSRF sur les écritures. Agrégats SQL et coordination via T09.",
-        "Matrice du §15 et parcours Playwright sur mobile et ordinateur."
+        "`/administration`, REST, session et CSRF. Agrégats par façades, audit et coordination SQL via T09.",
+        "Matrice du §15 et parcours mobile/ordinateur à vérifier en cible."
       ],
       [
-        "T24 · Métriques de la console",
-        "API → Prometheus de supervision",
-        "HTTP privé TCP 9090 (FW7), requêtes prédéfinies. Les collectes T17/FW3 incluent les digests actifs et la disponibilité de chaque hôte, avec une collecte locale de la VM de supervision.",
-        "Source manquante indiquée indépendamment, aucune adresse interne dans la réponse."
+        "T24 · Métriques",
+        "API → Prometheus",
+        "HTTP privé TCP 9090 (FW7), requêtes prédéfinies. T17/FW3 collecte les digests et la disponibilité, avec une collecte locale sur la supervision.",
+        "Indisponibilité de chaque source et absence d’adresse interne dans les réponses à vérifier."
       ],
       [
         "T25 · Exploitation bornée",
-        "API → métadonnées GCE, API Compute et Cloud SQL Admin",
-        "Jeton du compte de service de la VM, API GCP en HTTPS 443. Lecture de la dernière sauvegarde réussie et redémarrage d'une seule VM autorisée.",
-        "Vérifier en IAM les cibles exactes, y compris le refus sur l'ancienne VM de démo."
+        "API → métadonnées GCE, Compute et Cloud SQL Admin",
+        "Jeton du compte VM, API GCP HTTPS 443. Date de la dernière sauvegarde réussie et redémarrage d’une seule VM autorisée.",
+        "Cibles IAM et refus hors périmètre à vérifier."
       ],
       [
         "T26 · Échéances TLS",
-        "API → points TLS publics du LB et de coturn",
-        "Connexion TLS avec le nom public, TCP 443 et 5349 (T02, T12/FW4). Lecture du certificat effectivement présenté, alerte sous 30 jours.",
-        "Comparer les échéances au certificat servi par chaque point d’entrée."
+        "API → LB et coturn publics",
+        "Certificat servi avec le nom public, TLS TCP 443 et 5349. Seuil d’alerte de 30 jours.",
+        "Comparaison aux certificats servis à vérifier."
       ]
     ],
     "Points de défaillance uniques": [
       [
         "Élément",
-        "Démo aujourd'hui",
+        "Démo archivée",
         "Cible",
         "Effet d'une panne dans la cible",
         "Parade ou évolution"
@@ -1984,8 +1441,8 @@ const architecture = {
         "SFU (V2)",
         "Absent",
         "2 nœuds",
-        "La salle du nœud perdu doit se reconnecter.",
-        "Redis réattribue les nouvelles salles."
+        "Une salle active sur le nœud perdu est interrompue.",
+        "Ouverture sur le SFU restant observée. Reprise d’une salle active à vérifier."
       ],
       [
         "Redis (V2)",
@@ -1999,7 +1456,7 @@ const architecture = {
         "Sans objet",
         "Une VM : SPOF sans effet métier",
         "Plus de tableaux, le service continue.",
-        "Sonde externe sur /readyz."
+        "Sonde Cloud Monitoring sur /healthz-edge."
       ],
       [
         "GitHub",
@@ -2026,7 +1483,7 @@ const architecture = {
         "React et Vite",
         "Preact, JavaScript sans framework",
         "Écosystème large, client TypeScript déjà écrit (apps/web/src). Build statique.",
-        "Preact si le poids du bundle devient mesurable. La démo en ligne utilise encore un client sans framework."
+        "Preact si le poids du bundle devient mesurable. La démo archivée utilisait un client sans framework."
       ],
       [
         "TypeScript et Node.js",
@@ -2068,7 +1525,7 @@ const architecture = {
         "AsyncAPI",
         "Documentation libre",
         "Décrit topics et messages dans un format outillé.",
-        "Validation en CI à ajouter."
+        "Validation des trames en CI."
       ],
       [
         "Sessions opaques en base",
@@ -2119,416 +1576,6 @@ const architecture = {
         "Dépendance à GitHub."
       ]
     ],
-    "Routes REST": [
-      [
-        "Méthode et ressource",
-        "Rôle",
-        "Module",
-        "Périmètre",
-        "Code au 26/11"
-      ],
-      [
-        "GET /api/v1/users",
-        "Chercher des utilisateurs par identifiant ou nom",
-        "identity",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "POST /api/v1/users",
-        "Créer un compte",
-        "identity",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/users/me",
-        "Lire son profil et obtenir le jeton CSRF",
-        "identity",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "PATCH /api/v1/users/me",
-        "Modifier son nom affiché",
-        "identity",
-        "MVP",
-        "à faire"
-      ],
-      [
-        "PATCH /api/v1/users/{userId}",
-        "Changer le rôle ou l’état d’un compte, ou révoquer ses sessions (administrateur)",
-        "identity",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "GET /api/v1/audit-events",
-        "Lire le journal d’audit (administrateur)",
-        "identity",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "GET /api/v1/admin/users",
-        "Rechercher et lister les comptes, y compris désactivés (administrateur)",
-        "identity",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "GET /api/v1/admin/overview",
-        "Lire la vue agrégée et l’état des redémarrages (administrateur)",
-        "operations",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "POST /api/v1/admin/restarts",
-        "Demander le redémarrage d’une VM autorisée (administrateur)",
-        "operations",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "POST /api/v1/sessions",
-        "Se connecter",
-        "identity",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "DELETE /api/v1/sessions/current",
-        "Se déconnecter (révocation en base)",
-        "identity",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/conversations",
-        "Lister ses conversations privées et de groupe",
-        "groups",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "POST /api/v1/conversations",
-        "Ouvrir (ou retrouver) une conversation privée",
-        "groups",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/conversations/{conversationId}",
-        "Lire une conversation et ses membres",
-        "groups",
-        "MVP",
-        "apps/api"
-      ],
-      [
-        "POST /api/v1/groups",
-        "Créer un groupe (idempotent grâce à clientId)",
-        "groups",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "PATCH /api/v1/groups/{groupId}",
-        "Renommer un groupe (propriétaire)",
-        "groups",
-        "MVP",
-        "apps/api"
-      ],
-      [
-        "PUT /api/v1/groups/{groupId}/members/{userId}",
-        "Ajouter un membre ou changer son rôle (dont transfert de propriété)",
-        "groups",
-        "MVP",
-        "apps/api"
-      ],
-      [
-        "DELETE /api/v1/groups/{groupId}/members/{userId}",
-        "Retirer un membre, ou quitter le groupe si userId est le sien",
-        "groups",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/conversations/{conversationId}/messages",
-        "Lire l'historique, du plus récent au plus ancien",
-        "messaging",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "POST /api/v1/conversations/{conversationId}/messages",
-        "Envoyer un message (idempotent grâce à clientId)",
-        "messaging",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/conversations/{conversationId}/events",
-        "Rattraper le journal après une coupure",
-        "messaging",
-        "MVP",
-        "apps/api"
-      ],
-      [
-        "POST /api/v1/conversations/{conversationId}/calls",
-        "Lancer un appel audio ou vidéo",
-        "calls",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "GET /api/v1/calls",
-        "Retrouver les appels qui sonnent (reprise après rechargement)",
-        "calls",
-        "MVP",
-        "démo en ligne"
-      ],
-      [
-        "PATCH /api/v1/calls/{callId}",
-        "Terminer un appel",
-        "calls",
-        "MVP",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "PUT /api/v1/calls/{callId}/participants/me",
-        "Accepter, refuser ou quitter un appel",
-        "calls",
-        "MVP",
-        "démo en ligne"
-      ],
-      [
-        "POST /api/v1/calls/{callId}/signals",
-        "Envoyer une offre, une réponse ou un candidat ICE au correspondant",
-        "calls",
-        "MVP",
-        "démo en ligne"
-      ],
-      [
-        "GET /api/v1/ice-servers",
-        "Obtenir les serveurs STUN/TURN ChatISEN et des identifiants courts",
-        "calls",
-        "MVP",
-        "démo en ligne"
-      ],
-      [
-        "POST /api/v1/calls/{callId}/media-tokens",
-        "Obtenir un jeton de salle SFU pour une conférence",
-        "calls",
-        "V2",
-        "apps/api"
-      ],
-      [
-        "GET /api/v1/push-configuration",
-        "Lire la clé publique VAPID",
-        "notifications",
-        "MVP+",
-        "démo en ligne"
-      ],
-      [
-        "POST /api/v1/push-subscriptions",
-        "Enregistrer l'abonnement du navigateur courant",
-        "notifications",
-        "MVP+",
-        "démo en ligne"
-      ],
-      [
-        "DELETE /api/v1/push-subscriptions/{subscriptionId}",
-        "Désactiver les notifications de ce navigateur",
-        "notifications",
-        "MVP+",
-        "démo en ligne"
-      ],
-      [
-        "POST /api/v1/conversations/{conversationId}/files",
-        "Préparer un envoi direct vers l'Object Storage",
-        "files",
-        "V2",
-        "à faire"
-      ],
-      [
-        "GET /api/v1/files/{fileId}",
-        "Obtenir les métadonnées et une URL de téléchargement signée",
-        "files",
-        "V2",
-        "à faire"
-      ],
-      [
-        "PATCH /api/v1/files/{fileId}",
-        "Confirmer la fin de l'envoi (le serveur vérifie l'objet)",
-        "files",
-        "V2",
-        "à faire"
-      ],
-      [
-        "POST /api/v1/calls/{callId}/quality-samples",
-        "Envoyer des mesures getStats() par lot",
-        "quality",
-        "V2",
-        "à faire"
-      ]
-    ],
-    "Topics WebSocket": [
-      [
-        "Topic",
-        "Message",
-        "Sens",
-        "Rôle",
-        "Code au 26/11"
-      ],
-      [
-        "connection",
-        "ready",
-        "serveur → client",
-        "Connexion prête, période du heartbeat",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "connection",
-        "ping",
-        "client → serveur",
-        "Battement du client",
-        "apps/api"
-      ],
-      [
-        "connection",
-        "pong",
-        "serveur → client",
-        "Réponse au battement",
-        "apps/api"
-      ],
-      [
-        "connection",
-        "error",
-        "serveur → client",
-        "Erreur avec code stable",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "subscribe",
-        "client → serveur",
-        "S'abonner à un fil à partir d'un numéro",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "conversation:{conversationId}",
-        "unsubscribe",
-        "client → serveur",
-        "Quitter un fil",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "ack",
-        "client → serveur",
-        "Dernier numéro traité par le client",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "subscribed",
-        "serveur → client",
-        "Abonnement accepté, dernier numéro connu",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "resync_required",
-        "serveur → client",
-        "Client trop lent, rattraper par REST puis se réabonner",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.created",
-        "serveur → client",
-        "Groupe créé",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "message.created",
-        "serveur → client",
-        "Nouveau message enregistré",
-        "apps/api + démo en ligne"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.renamed",
-        "serveur → client",
-        "Groupe renommé",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.member_added",
-        "serveur → client",
-        "Membre ajouté",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.member_removed",
-        "serveur → client",
-        "Membre retiré, son abonnement est coupé",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.member_left",
-        "serveur → client",
-        "Membre parti de lui-même",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.owner_transferred",
-        "serveur → client",
-        "Propriété du groupe transférée",
-        "apps/api"
-      ],
-      [
-        "conversation:{conversationId}",
-        "conversation.closed",
-        "serveur → client",
-        "Groupe fermé par son dernier membre",
-        "apps/api"
-      ],
-      [
-        "user:{userId}",
-        "conversation_list_changed",
-        "serveur → client",
-        "Recharger la liste des conversations (déclaré dans le contrat, pas encore émis)",
-        "à faire"
-      ],
-      [
-        "user:{userId}",
-        "call.invitation",
-        "serveur → client",
-        "Un appel entrant sonne",
-        "démo en ligne"
-      ],
-      [
-        "user:{userId}",
-        "call.updated",
-        "serveur → client",
-        "Appel accepté, refusé, terminé ou expiré",
-        "démo en ligne"
-      ],
-      [
-        "user:{userId}",
-        "call.signal",
-        "serveur → client",
-        "Offre, réponse ou candidat ICE du correspondant",
-        "démo en ligne"
-      ]
-    ],
     "15. Lot D · Console du webmaster": [
       [
         "Capacité",
@@ -2570,6 +1617,424 @@ const architecture = {
         "Non",
         "Non"
       ]
+    ],
+    "Routes REST": [
+      [
+        "Méthode et ressource",
+        "Rôle",
+        "Module",
+        "Périmètre",
+        "Implémentation"
+      ],
+      [
+        "GET /api/v1/users",
+        "Chercher des utilisateurs par identifiant ou nom",
+        "identity",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/users",
+        "Créer un compte",
+        "identity",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/users/me",
+        "Lire son profil et obtenir le jeton CSRF",
+        "identity",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "PATCH /api/v1/users/me",
+        "Modifier son nom affiché",
+        "identity",
+        "MVP",
+        "apps/api"
+      ],
+      [
+        "PATCH /api/v1/users/{userId}",
+        "Changer le rôle ou l’état d’un compte, ou révoquer ses sessions (administrateur)",
+        "identity",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "GET /api/v1/audit-events",
+        "Lire le journal d'audit (administrateur)",
+        "identity",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "GET /api/v1/admin/users",
+        "Rechercher et lister les comptes, y compris désactivés (administrateur)",
+        "identity",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "GET /api/v1/admin/overview",
+        "Lire la vue agrégée et l’état des redémarrages (administrateur)",
+        "operations",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "POST /api/v1/admin/restarts",
+        "Demander le redémarrage d’une VM autorisée (administrateur)",
+        "operations",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "POST /api/v1/sessions",
+        "Se connecter",
+        "identity",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "DELETE /api/v1/sessions/current",
+        "Se déconnecter (révocation en base)",
+        "identity",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/conversations",
+        "Lister ses conversations privées et de groupe",
+        "groups",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/conversations",
+        "Ouvrir (ou retrouver) une conversation privée",
+        "groups",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/conversations/{conversationId}",
+        "Lire une conversation et ses membres",
+        "groups",
+        "MVP",
+        "apps/api"
+      ],
+      [
+        "POST /api/v1/groups",
+        "Créer un groupe (idempotent grâce à clientId)",
+        "groups",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "PATCH /api/v1/groups/{groupId}",
+        "Renommer un groupe (propriétaire)",
+        "groups",
+        "MVP",
+        "apps/api"
+      ],
+      [
+        "PUT /api/v1/groups/{groupId}/members/{userId}",
+        "Ajouter un membre ou changer son rôle (dont transfert de propriété)",
+        "groups",
+        "MVP",
+        "apps/api"
+      ],
+      [
+        "DELETE /api/v1/groups/{groupId}/members/{userId}",
+        "Retirer un membre, ou quitter le groupe si userId est le sien",
+        "groups",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/conversations/{conversationId}/messages",
+        "Lire l'historique, du plus récent au plus ancien",
+        "messaging",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/conversations/{conversationId}/messages",
+        "Envoyer un message (idempotent grâce à clientId)",
+        "messaging",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/conversations/{conversationId}/events",
+        "Rattraper le journal après une coupure",
+        "messaging",
+        "MVP",
+        "apps/api"
+      ],
+      [
+        "POST /api/v1/conversations/{conversationId}/calls",
+        "Lancer un appel audio ou vidéo",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/calls",
+        "Retrouver les appels qui sonnent (reprise après rechargement)",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "PATCH /api/v1/calls/{callId}",
+        "Terminer un appel",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "PUT /api/v1/calls/{callId}/participants/me",
+        "Accepter, refuser ou quitter un appel",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/calls/{callId}/signals",
+        "Envoyer une offre, une réponse ou un candidat ICE au correspondant",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "GET /api/v1/ice-servers",
+        "Obtenir les serveurs STUN/TURN ChatISEN et des identifiants courts",
+        "calls",
+        "MVP",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/calls/{callId}/media-tokens",
+        "Obtenir un jeton de salle SFU pour une conférence",
+        "calls",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "GET /api/v1/push-configuration",
+        "Lire la clé publique VAPID",
+        "notifications",
+        "MVP+",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/push-subscriptions",
+        "Enregistrer l'abonnement du navigateur courant",
+        "notifications",
+        "MVP+",
+        "apps/api + démo archivée"
+      ],
+      [
+        "DELETE /api/v1/push-subscriptions/{subscriptionId}",
+        "Désactiver les notifications de ce navigateur",
+        "notifications",
+        "MVP+",
+        "apps/api + démo archivée"
+      ],
+      [
+        "POST /api/v1/conversations/{conversationId}/files",
+        "Préparer un envoi direct vers l'Object Storage",
+        "files",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "GET /api/v1/files/{fileId}",
+        "Obtenir les métadonnées et une URL de téléchargement signée",
+        "files",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "PATCH /api/v1/files/{fileId}",
+        "Confirmer la fin de l'envoi (le serveur vérifie l'objet)",
+        "files",
+        "V2",
+        "apps/api"
+      ],
+      [
+        "POST /api/v1/calls/{callId}/quality-samples",
+        "Envoyer des mesures getStats() par lot",
+        "quality",
+        "V2",
+        "apps/api"
+      ]
+    ],
+    "Topics WebSocket": [
+      [
+        "Topic",
+        "Message",
+        "Sens",
+        "Rôle",
+        "Implémentation"
+      ],
+      [
+        "connection",
+        "ready",
+        "serveur → client",
+        "Connexion prête, période du heartbeat",
+        "apps/api + démo archivée"
+      ],
+      [
+        "connection",
+        "ping",
+        "client → serveur",
+        "Battement du client",
+        "apps/api"
+      ],
+      [
+        "connection",
+        "pong",
+        "serveur → client",
+        "Réponse au battement",
+        "apps/api"
+      ],
+      [
+        "connection",
+        "error",
+        "serveur → client",
+        "Erreur avec code stable",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "subscribe",
+        "client → serveur",
+        "S'abonner à un fil à partir d'un numéro",
+        "apps/api + démo archivée"
+      ],
+      [
+        "conversation:{conversationId}",
+        "unsubscribe",
+        "client → serveur",
+        "Quitter un fil",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "ack",
+        "client → serveur",
+        "Dernier numéro traité par le client",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "subscribed",
+        "serveur → client",
+        "Abonnement accepté, dernier numéro connu",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "resync_required",
+        "serveur → client",
+        "Relire les événements par REST depuis fromSeq, puis se réabonner après le dernier événement appliqué",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.created",
+        "serveur → client",
+        "Groupe créé",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "message.created",
+        "serveur → client",
+        "Nouveau message enregistré",
+        "apps/api + démo archivée"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.renamed",
+        "serveur → client",
+        "Groupe renommé",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.member_added",
+        "serveur → client",
+        "Membre ajouté",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.member_role_changed",
+        "serveur → client",
+        "Rôle moderator donné ou retiré",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.member_removed",
+        "serveur → client",
+        "Membre retiré, son abonnement est coupé",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.member_left",
+        "serveur → client",
+        "Membre parti de lui-même",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.owner_transferred",
+        "serveur → client",
+        "Propriété du groupe transférée",
+        "apps/api"
+      ],
+      [
+        "conversation:{conversationId}",
+        "conversation.closed",
+        "serveur → client",
+        "Groupe fermé par son dernier membre",
+        "apps/api"
+      ],
+      [
+        "user:{userId}",
+        "conversation_list_changed",
+        "serveur → client",
+        "Recharger la liste des conversations ; reason vaut message ou conversation",
+        "apps/api"
+      ],
+      [
+        "user:{userId}",
+        "call.invitation",
+        "serveur → client",
+        "Un appel entrant sonne",
+        "apps/api + démo archivée"
+      ],
+      [
+        "user:{userId}",
+        "call.updated",
+        "serveur → client",
+        "Appel accepté, refusé, terminé ou expiré",
+        "apps/api + démo archivée"
+      ],
+      [
+        "user:{userId}",
+        "call.signal",
+        "serveur → client",
+        "Offre, réponse ou candidat ICE du correspondant",
+        "apps/api + démo archivée"
+      ]
     ]
-  }
+  },
+  "pending": []
 };

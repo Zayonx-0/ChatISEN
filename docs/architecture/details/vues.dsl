@@ -1,90 +1,76 @@
 workspace extends ../c4.dsl {
     views {
-        deployment chat "Démonstration Google Cloud" "04-deploiement-gcp" "Entrée Web publique, VM Debian 13 et média direct entre navigateurs." {
-            title "Déploiement de démonstration sur Google Cloud"
+        deployment target "Production europe-west4" "04-deploiement-gcp" {
+            title "Déploiement en production · europe-west4"
             include *
-            exclude "relationship==clientInstance->caddyInstance" "relationship==clientInstance->standaloneInstance"
+            exclude "relationship==edgeA->apiB" "relationship==edgeB->apiA"
+            exclude "relationship==apiA->proxyB" "relationship==apiB->proxyA"
+            exclude "relationship==lbInstance->edgeA" "relationship==lbInstance->edgeB"
             autoLayout tb
         }
-        component api "23-composants-fastify" "Pile Compose R01 de recette. Vue complémentaire au profil GCP standalone." {
-            title "Composants Fastify · recette R01"
-            include web entry identity conversations repo stream calls db metrics legacy
-            exclude "relationship==web->identity" "relationship==web->conversations" "relationship==web->stream" "relationship==web->calls"
-            exclude "relationship==identity->web" "relationship==conversations->web" "relationship==stream->web"
-            exclude "relationship==db->repo" "relationship==repo->identity" "relationship==db->stream"
+        component targetApi "23-composants-fastify" {
+            title "Fastify · adaptateurs et noyau"
+            include targetEdge gatewayRest gatewayWs kernel modIdentity modGroups modMessaging modOperations targetSql
             autoLayout tb
         }
-        dynamic api "05-message-prive" "Alice est connectée et Bob est déjà abonné au fil." {
-            title "Envoi d’un message privé"
-            web -> conversations "Alice envoie texte et clientId : POST /api/v1/conversations/{id}/messages."
-            conversations -> identity "Contrôle du cookie, de l’origine et du jeton CSRF."
-            conversations -> repo "Écrit le message pour l’utilisateur authentifié."
-            repo -> db "BEGIN. Verrouille conversation puis membre actif (FOR UPDATE). Cherche la clé (conversation_id, sender_id, client_id)."
-            repo -> db "Nouvelle clé : last_seq + 1, INSERT conversation_events puis messages, COMMIT. Toute erreur annule les trois écritures."
-            conversations -> web "201 + Message. Même clé et texte : 200, même ID. Texte différent : 409 IDEMPOTENCY_CONFLICT."
-            db -> stream "Seulement après un nouvel INSERT et son commit : NOTIFY réveille les abonnements du fil. Un retry identique ne crée aucun événement."
-            stream -> repo "Revalide la session de Bob et son appartenance."
-            stream -> db "Lit les événements où seq > curseur, dans l’ordre."
-            stream -> web "Bob reçoit message.created. React fusionne par ID."
+        dynamic targetApi "05-message-prive" {
+            title "T07 et T08 · Envoi d’un message privé"
+            targetClient -> modMessaging "POST /api/v1/conversations/{id}/messages avec clientId et texte."
+            modMessaging -> modGroups "Vérifie et verrouille le membre actif."
+            modMessaging -> kernel "Alloue la séquence, insère message, événement et outbox en une transaction."
+            kernel -> targetSql "COMMIT. Un retry identique réutilise le message et la séquence."
+            modMessaging -> targetClient "201 à la création, 200 au retry identique, 409 au conflit."
+            targetSql -> gatewayWs "NOTIFY après commit réveille les réplicas."
+            gatewayWs -> modGroups "Revérifie le membre."
+            gatewayWs -> targetClient "Livre message.created sur le topic conversation."
             autoLayout lr
         }
-        dynamic api "06-reconnexion" "Bob reprend depuis la dernière séquence reçue." {
-            title "Rattrapage d’un fil après une coupure"
-            web -> stream "Après fermeture, Bob rouvre /api/v1/ws au bout de 1 500 ms."
-            stream -> identity "Vérifie l’origine au handshake et authentifie le cookie."
-            stream -> web "Envoie ready (heartbeatSeconds=30)."
-            web -> stream "Envoie {v:1, type:subscribe, conversationId, afterSeq} avec un curseur décimal en chaîne."
-            stream -> repo "Vérifie la session et l’appartenance à la conversation."
-            stream -> db "Lit conversations.last_seq pour l’accusé subscribed(snapshotSeq)."
-            stream -> web "Confirme l’abonnement. Un curseur 0 relit depuis le début."
-            stream -> db "SELECT seq > afterSeq ORDER BY seq LIMIT 100. NOTIFY ou réveil périodique à 10 s relance la lecture."
-            stream -> repo "Revalide les droits avant de livrer chaque événement."
-            stream -> web "event avec seq, at, event, data. React avance son curseur et fusionne les messages par ID."
-            stream -> web "Accès perdu : error NOT_MEMBER. Tampon > 1 Mio : resync_required(fromSeq). Dans ces deux cas, le serveur retire l’abonnement."
+        dynamic targetApi "06-reconnexion" {
+            title "T08 · Reprise après coupure"
+            targetClient -> gatewayWs "Rouvre /api/v1/ws via le frontal et renvoie son cookie."
+            gatewayWs -> modIdentity "Contrôle la session avec l’origine au handshake."
+            gatewayWs -> targetClient "ready annonce le heartbeat de 30 s."
+            targetClient -> gatewayWs "subscribe avec conversationId et afterSeq."
+            gatewayWs -> modGroups "Vérifie le membre."
+            gatewayWs -> targetSql "Lit realtime.streams et les événements après la séquence."
+            gatewayWs -> targetClient "subscribed, puis événement numéroté sur le topic conversation. Le client acquitte avec ack."
+            gatewayWs -> targetClient "resync_required si le client prend trop de retard."
             autoLayout lr
         }
-        container chat "07-profils" "Deux points d’entrée, deux clients, deux magasins de données." {
-            title "Quelle application reconstruit-on ?"
-            include student web api db localBrowser local localFile
-            autoLayout tb
-        }
-        component web "09-interface-react" "Composants et fonctions du même fichier main.tsx." {
-            title "Une action dans le client React"
-            include shell lists thread socketEffect httpClient api
-            autoLayout tb
-        }
-        dynamic api "10-identite" "Connexion puis accès privé avec la même session PostgreSQL." {
-            title "Où ChatISEN authentifie Alice"
-            web -> identity "POST /api/v1/auth/login {handle,password}. Origin doit égaler CORS_ORIGIN."
-            identity -> repo "findUserByHandle normalise le handle en minuscules."
-            repo -> db "SELECT users par handle. À l’inscription : Argon2id, 19 456 Kio, t=2, p=1."
-            repo -> identity "Rend password_hash. argon2.verify contrôle le mot de passe. Échec : 401."
-            identity -> repo "Génère 32 octets aléatoires en base64url. createSession reçoit SHA-256 du jeton."
-            repo -> db "INSERT sessions. expires_at et absolute_expires_at sont fixés à 24 h."
-            identity -> web "200 {user}, avec csrfToken. Set-Cookie __Host-chatisen, Secure, HttpOnly, SameSite=Lax, Path=/, Max-Age=86400."
-            web -> identity "GET /api/v1/me avec cookie. postgresAuthenticator recharge session valide et utilisateur. Réponse : profil à la racine."
-            web -> identity "POST /api/v1/auth/logout, Origin et x-csrf-token = HMAC-SHA256(secret, jeton) en base64url."
-            identity -> repo "revokeSession écrit revoked_at."
-            identity -> web "204, cookie effacé. Un GET /me avec le jeton révoqué renvoie 401."
+        container archive "07-profils" {
+            title "Archive · profil standalone et données JSON"
+            include localBrowser local localFile
             autoLayout lr
         }
-        component local "16-standalone" "Responsabilités dans le processus node:http du profil local." {
-            title "Du navigateur au fichier JSON local"
+        component targetClient "09-interface-react" {
+            title "Client React en production"
+            include shell thread socket httpClient mediaClient sw gatewayWs
+            autoLayout tb
+        }
+        dynamic targetApi "10-identite" {
+            title "T06 · Authentification et révocation"
+            targetClient -> modIdentity "POST /api/v1/sessions, identifiant et mot de passe."
+            modIdentity -> kernel "Vérifie Argon2id et enregistre l’empreinte du jeton de session."
+            modIdentity -> targetClient "Profil et jeton CSRF, cookie __Host-chatisen valable 24 h."
+            targetEdge -> modIdentity "Sur route protégée, auth_request appelle /internal/auth/verify."
+            targetClient -> modIdentity "DELETE /api/v1/sessions/current, avec cookie et CSRF."
+            modIdentity -> kernel "Révoque la session en base."
+            modIdentity -> targetClient "204 et effacement du cookie."
+            autoLayout lr
+        }
+        component local "16-standalone" {
+            title "Archive · du navigateur au document JSON"
             include localBrowser localAuth localChat localChannels localCalls localFile
             autoLayout tb
         }
-        dynamic api "18-admission-livekit" "Séquence exercée par tests HTTP, avec une base et sans serveur SFU." {
-            title "Admission LiveKit expérimentale"
-            bench -> calls "POST /api/v1/conversations/{id}/calls {clientId,mode}. CHATISEN_EXPERIMENTAL_CALLS doit valoir true, sinon 503."
-            calls -> identity "Chaque mutation vérifie session, Origin et x-csrf-token."
-            calls -> repo "Verrouille conversation puis membre. Insère calls, state=ringing, room_name=chatisen_<UUID appel>. Un seul appel ouvert par fil."
-            calls -> bench "Création 201, retry identique 200, conflit 409. Aucun événement d’invitation v1."
-            bench -> calls "POST /api/v1/calls/{id}/join. LIVEKIT_URL doit désigner une URL wss et les clés doivent être configurées."
-            calls -> repo "Verrouille conversation, membre, session et appel. Upsert call_participants, état invited. Identité = userId_sessionId."
-            calls -> bench "200 {callId,serverUrl,token,expiresAt}, Cache-Control no-store. JWT HS256, salle unique, roomJoin, canPublish et canSubscribe."
-            bench -> calls "POST /api/v1/calls/{id}/end par initiateur ou owner. 403 pour un autre membre."
-            calls -> repo "Écrit state=ended et ended_at. Une admission ultérieure renvoie 409 CALL_ENDED."
-            calls -> bench "204. Le JWT déjà émis expire au plus tôt entre +300 s et l’expiration de session. La déconnexion SFU reste à intégrer."
+        dynamic targetApi "18-admission-livekit" {
+            title "T13 · Admission et retrait en conférence"
+            targetClient -> modCalls "POST /api/v1/calls/{id}/media-tokens, cookie et CSRF."
+            modCalls -> modGroups "Vérifie le membre de la conversation."
+            modCalls -> targetClient "Retourne le jeton de salle limité à 60 s et l’URL LiveKit."
+            targetEdge -> targetSfu "Relaye la signalisation sur TCP 7880 privé."
+            targetClient -> targetSfu "Publie et reçoit les pistes sur UDP 7882 ou TCP 7881."
+            modCalls -> targetSfu "Après retrait du membre, éviction puis seconde éviction après expiration du jeton."
             autoLayout lr
         }
     }

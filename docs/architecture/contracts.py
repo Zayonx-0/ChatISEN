@@ -10,7 +10,7 @@ import yaml
 
 VERBS = ("get", "put", "post", "delete", "patch")
 SCOPES = {"mvp": "MVP", "mvp-plus": "MVP+", "v2": "V2"}
-CODE = {"api": "apps/api", "demo": "démo en ligne", "a-faire": "à faire"}
+CODE = {"api": "apps/api", "demo": "démo archivée", "a-faire": "à faire"}
 MODULES = ("identity", "groups", "messaging", "calls", "notifications", "files", "quality", "operations")
 
 
@@ -84,7 +84,7 @@ def code_label(values):
 
 
 def rest_table(openapi):
-    rows = [["Méthode et ressource", "Rôle", "Module", "Périmètre", "Code au 26/11"]]
+    rows = [["Méthode et ressource", "Rôle", "Module", "Périmètre", "Implémentation"]]
     for verb, path, operation in operations(openapi):
         rows.append([f"{verb} /api/v1{path}", operation["summary"], operation["x-module"],
                      SCOPES[operation["x-scope"]], code_label(operation["x-code"])])
@@ -98,7 +98,7 @@ def topic_table(asyncapi):
         for message in operation["messages"]:
             parts = message["$ref"].split("/")
             directions[(parts[2], parts[4])] = arrow
-    rows = [["Topic", "Message", "Sens", "Rôle", "Code au 26/11"]]
+    rows = [["Topic", "Message", "Sens", "Rôle", "Implémentation"]]
     for key, channel in asyncapi["channels"].items():
         for name, reference in channel["messages"].items():
             message = resolve(asyncapi, reference["$ref"])
@@ -128,7 +128,7 @@ def rest_uml(openapi, style):
     # Invisible links keep the packages in a readable column order.
     lines += ["legend bottom",
               "  Session par cookie __Host-chatisen. Toute écriture authentifiée exige X-CSRF-Token.",
-              "  Sans étiquette : MVP. MVP+ : déjà fait en plus du socle. V2 : extension prévue.",
+              "  Sans étiquette : socle. MVP+ et V2 : extensions. Les routes admin exigent le rôle global admin.",
               "endlegend", "@enduml"]
     return "\n".join(lines) + "\n"
 
@@ -136,9 +136,7 @@ def rest_uml(openapi, style):
 def type_name(openapi, schema):
     if "$ref" in schema:
         name = schema["$ref"].rsplit("/", 1)[1]
-        target = resolve(openapi, schema["$ref"])
-        # Scalars read better as their own name, objects and enums keep theirs too.
-        return name if target else name
+        return name
     if schema.get("type") == "array":
         return type_name(openapi, schema["items"]) + "[]"
     if "const" in schema:

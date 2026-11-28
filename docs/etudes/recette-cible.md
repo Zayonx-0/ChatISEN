@@ -2,6 +2,20 @@
 
 Vérifications faites sur la cible avec des comptes de test, masqués ensuite. Les scripts d'essai et leurs sorties brutes ne sont pas versionnés : ce relevé en donne le résultat et les limites. Ce n'est pas une campagne de mesures ; les essais de charge, de sécurité sur banc et de qualité réseau restent à faire (section 13 du dossier).
 
+## 28 novembre 2026, console du webmaster et correction de la coupure
+
+Les heures sont en temps universel ; la livraison est passée vers 22 h 40 UTC.
+
+| Domaine | Résultat observé | Limite de l'essai |
+|---|---|---|
+| Amorçage des deux VM avec l'attente du load balancer | 452 sondes en 16 minutes, aucune réponse autre que 200. | Une sonde depuis un seul réseau. |
+| Premier essai de livraison | Arrêté à la mise à jour de la tâche de migration : le compte de déploiement n'avait plus la lecture du registre. Ni la base ni les VM n'ont été modifiées. Lecture rétablie sur le seul dépôt d'images. | Le script des identités pose désormais cette lecture avant de retirer l'écriture. |
+| Livraison approuvée | Migration, APP-A, attente du load balancer, APP-B, digests actifs vérifiés ; environ 12 minutes. | Retour arrière non provoqué sur la cible. |
+| Disponibilité pendant la livraison | Surveillance externe de Google : 498 contrôles depuis 6 régions, aucun échec ; aucune réponse 5xx comptée par le load balancer. | Contrôle externe périodique et trafic très faible ; une coupure de quelques secondes pourrait lui échapper. |
+| Accès à la console | Anonyme refusé (401) et compte ordinaire refusé (403) sur les six routes essayées, dont la tentative de se nommer administrateur. | La console n'a pas été parcourue en ligne avec le compte administrateur. |
+| Droit de redémarrage | Rôle réduit à lire et redémarrer, conditionné au nom exact des six VM de la cible. | Vérifié en lisant le rôle et sa condition ; aucun redémarrage demandé depuis la console. |
+| Parcours après livraison | Accès et messages (16 contrôles), appels en direct et par le relais, conférence en direct et par le relais, fichiers et Web Push réussis ; 12 éléments suivis, joignables depuis le site ; aucune erreur dans les journaux de l'API. | Mêmes limites que les essais précédents. |
+
 ## 28 novembre 2026, première livraison approuvée, zone par zone
 
 | Domaine | Résultat observé | Limite de l'essai |
