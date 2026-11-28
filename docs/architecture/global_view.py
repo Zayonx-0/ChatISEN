@@ -10,7 +10,6 @@ from svgkit import (BADGES, COLORS, arrow, badge, badges, card, flow, icon, line
                     rect, stylesheet, text)
 
 WIDTH, HEIGHT = 2760, 1760
-LATER = {"stroke": "#c08a2e", "fill": "#fff9ee", "dash": "8 5"}  # planned for V2
 
 
 def header():
@@ -18,14 +17,14 @@ def header():
         rect(24, 18, 62, 62, "#2458cf", radius=15),
         '<path transform="translate(37 31) scale(1.5)" fill="#fff" d="M12 2c1.8 5.5 4.5 8.2 10 10-5.5 1.8-8.2 4.5-10 '
         '10C10.2 16.5 7.5 13.8 2 12c5.5-1.8 8.2-4.5 10-10Z"/>',
-        text(102, 52, "ChatISEN · Architecture cible GCP", "title"),
-        text(104, 80, "React · Nginx · monolithe modulaire Fastify · PostgreSQL · coturn · LiveKit (V2)", "subtitle"),
-        card(960, 14, 700, 86, "DNS public · zone isen.fedyna.fr (hébergé par l’ISEN)",
-             ["ia-pple.isen.fedyna.fr → IP unique du load balancer",
-              "2e nom à demander à l’ISEN pour TURN → IPv4 de coturn"], symbol="dns", step=18),
+        text(102, 52, "ChatISEN · Architecture en production", "title"),
+        text(104, 80, "React · Nginx · monolithe modulaire Fastify · PostgreSQL · coturn · LiveKit", "subtitle"),
+        card(960, 14, 700, 86, "DNS public · ISEN et sslip.io",
+             ["ia-pple.isen.fedyna.fr → IP réservée du load balancer",
+              "Nom TURN en sslip.io → IPv4 de coturn"], symbol="dns", step=18),
         rect(2140, 20, 596, 62, "#e8eefc", "#c3d2f3"),
-        text(2438, 46, "CIBLE v2 · après la 2e revue (26/11)", "zone", "middle"),
-        text(2438, 68, "Plein : MVP · orange pointillé : V2 · v1 et démo en annexe", "micro", "middle"),
+        text(2438, 46, "PRODUCTION · ia-pple.isen.fedyna.fr", "zone", "middle"),
+        text(2438, 68, "En service depuis le 27/11 · démo et V1 en archives", "micro", "middle"),
     ]
 
 
@@ -47,7 +46,7 @@ def personas():
         ("Écrire en privé ou en groupe", "T05 → T07 écrit · T08 reçoit"),
         ("Appeler à deux : audio, vidéo", "T10 signal · T11 direct · T12 relais"),
         ("Être prévenu, onglet fermé", "T14 → T15 → service worker"),
-        ("V2 : conférence, écran, fichiers", "T13 conférence · T22 fichiers"),
+        ("Conférence, écran, fichiers", "T13 conférence · T22 fichiers"),
     ]
     for i, (what, how) in enumerate(journeys):
         out += [text(50, 245 + i * 43, what, "section"), text(50, 263 + i * 43, how, "small")]
@@ -66,10 +65,10 @@ def personas():
                 "    (auth_request) · groups : les droits",
                 "6  logout : session révoquée en base",
             ], "micro", 21)]
-    out += persona(780, 215, "A", "ADMIN · projet GCP", "Infrastructure, pas les conversations", [
-        "Console et API en HTTPS + MFA", "T16 · IAM, VPC, pare-feu", "Budgets et rôles",
-        "Moindre privilège par identité", "T23 · console du webmaster",
-        "Rôle ChatISEN admin distinct d’IAM",
+    out += persona(780, 215, "A", "ADMIN · deux rôles distincts", "Projet GCP ou webmaster ChatISEN", [
+        "GCP : T16 · IAM, VPC, pare-feu, budget", "ChatISEN : T23 · /administration", "T24 · métriques privées",
+        "T25 · sauvegardes et redémarrage", "T26 · échéances des certificats",
+        "Accès selon le rôle courant",
     ], "#f1e9fa")
     out += persona(1013, 249, "O", "OPS · équipe d’exploitation", "Livre, observe, restaure", [
         "git push et pull request → CI", "T19 · approuve le déploiement", "T16 · SSH et Grafana par IAP",
@@ -127,10 +126,10 @@ def edge_column():
     return [
         card(990, 440, 190, 252, "Load balancer", [
             "External Application",
-            "Load Balancer global",
-            "1 seule IP publique web",
+            "Load Balancer régional",
+            "IP réservée du site",
             "HTTPS / WSS : 443",
-            "certificat géré GCP",
+            "certificat public ACME",
             "→ Nginx HTTPS 8443",
             "sondes /healthz-edge",
             "répartit zones a et b",
@@ -152,31 +151,30 @@ def edge_column():
 
 def vpc():
     out = [rect(1222, 180, 862, 1090, "#e4e9fb", "#7b8fd6", 16, width=1.8),
-           text(1240, 205, "VPC chatisen-cible · réseau global, sous-réseaux régionaux europe-west4", "zone")]
+           text(1240, 205, "VPC chatisen-cible · sous-réseaux en europe-west4", "zone")]
     # Firewall
     out += [rect(1236, 216, 834, 170, "#ffffff", "#b42318", 10, width=1.6),
             icon("firewall", 1248, 225, "#b42318", 24),
             text(1282, 243, "Pare-feu VPC · entrée refusée par défaut, seules ces ouvertures existent", "card"),
             lines(1250, 273, [
                 "FW1  LB et sondes → VM app : TCP 8443",
-                "         sources 35.191.0.0/16 · 130.211.0.0/22",
+                "    10.40.50.0/24 + sondes GCP",
                 "FW2  IAP → VM : TCP 22 · Grafana 3000",
-                "FW3  supervision → VM : métriques",
-                "FW4  Internet → coturn : UDP 3478 · TCP 5349",
+                "FW3  ops → app/média : métriques",
+                "FW4  coturn : UDP 3478 · TCP 5349, 80",
             ], "small", 21),
             lines(1668, 273, [
                 "FW5  Internet → coturn : UDP 49160–49200",
-                "FW6 (V2)  SFU : UDP 7882 · TCP 7881, 7880",
+                "FW6  SFU : UDP 7882 · TCP 7881 publics",
                 "FW7  VM app → Prometheus : TCP 9090 privé",
-                "Fermés au public : SSH, 5432, API 3000, 9090",
-                "443 et 80 : frontal géré du LB, hors VPC",
+                "      API 7880 depuis le tag app",
+                "App → ops : défi ACME TCP 8080",
             ], "small", 21)]
     return out
 
 
-def module_tile(x, y, h, title, body, *, later=False):
-    style = LATER if later else {"stroke": "#8d9ad0", "fill": "#ffffff", "dash": ""}
-    return [rect(x, y, 196, h, style["fill"], style["stroke"], 8, width=1.5, dash=style["dash"]),
+def module_tile(x, y, h, title, body):
+    return [rect(x, y, 196, h, "#ffffff", "#8d9ad0", 8, width=1.5),
             text(x + 10, y + 22, title, "section"),
             lines(x + 10, y + 43, body, "micro", 18)]
 
@@ -194,7 +192,7 @@ def app_subnet():
                "relaie /api/v1 et la WebSocket → api:3000",
            ], brand="nginx", who="U", step=19, style="micro"),
            card(1690, 451, 368, 94, "Build React + Vite (dist/)", [
-               "HTML · CSS · JS · sw.js",
+               "HTML · CSS · JS · sw.js · /architecture/",
                "copié dans l’image Nginx (pas un processus)",
            ], brand="react", step=19, style="micro"),
            arrow("M1644 498H1690", "web", dashed=True, head=False),
@@ -210,22 +208,22 @@ def app_subnet():
                                        "jeton 24 h (SHA-256)", "cookie Secure HttpOnly",
                                        "CSRF sur les écritures", "schéma identity"]),
         (1455, "groups · groupes", ["gestion de groupes", "conversations, membres",
-                                     "rôles owner · member", "V2 : moderator, audit",
+                                     "rôles owner · member", "et moderator",
                                      "contrôle d’accès", "schéma groups"]),
         (1656, "messaging", ["T07 · n° + message", "+ outbox : 1 transaction",
                              "historique, rattrapage", "anti-doublon clientId",
                              "privé et groupe", "schéma messaging"]),
         (1857, "calls · appels", ["à deux : audio, vidéo", "T10 · relaie SDP et ICE",
                                   "REST ↑ · WebSocket ↓", "identifiants TURN courts",
-                                  "V2 : jeton de salle", "schéma calls"]),
+                                  "jeton SFU : 60 s", "schéma calls"]),
     ):
         out += module_tile(x, 612, 150, title, body)
     out += module_tile(1254, 770, 108, "notifications", ["T14 · Web Push VAPID", "web-push 3.6.7",
-                                                        "lit l’outbox · TTL 120 s"])
+                                                        "outbox · TTL 120 / 45 s"])
     out += module_tile(1455, 770, 108, "files · V2", ["partage de fichiers", "Object Storage",
-                                                     "URL signées"], later=True)
-    out += module_tile(1656, 770, 108, "quality · V2", ["indicateurs getStats()", "export pour l’étude",
-                                                       "schéma quality"], later=True)
+                                                     "URL signées · 25 Mio"])
+    out += module_tile(1656, 770, 108, "quality · V2", ["indicateurs getStats()", "synthèse par appel",
+                                                       "schéma quality"])
     out += module_tile(1857, 770, 108, "Temps réel", ["T08 · 1 WebSocket", "topics · heartbeat 30 s",
                                                      "reprise par afterSeq"])
     out += [rect(1254, 886, 799, 48, "#eef6f0", "#8bbd9f", 8),
@@ -237,7 +235,7 @@ def app_subnet():
             icon("disk", 1256, 953, COLORS["data"], 21),
             text(1284, 969, "Cloud SQL Auth Proxy sur chaque VM · mTLS", "micro"),
             rect(1660, 948, 398, 32, "#fff", "#8d9ad0", 8),
-            text(1672, 969, "operations · T23 · agrégats, comptes, audit, redémarrages", "micro")]
+            text(1672, 969, "T23 · operations · console, schéma operations", "micro")]
     return out
 
 
@@ -245,13 +243,13 @@ def media_subnet():
     out = [rect(1236, 1000, 614, 258, "#e6f4f5", "#4f9ea5", 12, width=1.5),
            text(1250, 1022, "SOUS-RÉSEAU MÉDIA 10.40.20.0/24 · IPv4 publiques", "section"),
            card(1248, 1034, 290, 186, "coturn · STUN + TURN", [
-               "VM dédiée, zone a · MVP",
+               "VM dédiée, zone a",
                "T12 · STUN : UDP 3478",
                "TURN : UDP 3478 · TLS 5349",
                "certificat public (ACME)",
                "relais UDP 49160–49200",
                "identifiants courts, quotas",
-               "remplace le STUN Google",
+               "nom public sslip.io",
            ], symbol="relay", kind="media", who="U", step=19, style="micro")]
     for x, letter, zone in ((1546, "A", "a"), (1696, "B", "b")):
         out.append(card(x, 1034, 146, 186, f"SFU {letter} · V2", [
@@ -261,8 +259,8 @@ def media_subnet():
             "secours TCP 7881",
             "API 7880 privée",
             "1 salle = 1 nœud",
-            "E2EE en option",
-        ], symbol="sfu", kind="media", step=19, style="micro", **LATER))
+            "métriques 6789",
+        ], symbol="sfu", kind="media", step=19, style="micro"))
     out += [rect(1860, 1000, 210, 258, "#fbefe6", "#c9936b", 12, width=1.5),
             text(1872, 1022, "OPS 10.40.30.0/24", "section"),
             card(1868, 1034, 194, 186, "Supervision", [
@@ -271,8 +269,8 @@ def media_subnet():
                 "VM toutes les 15 s",
                 "T24 · Prometheus privé",
                 "Grafana via IAP seul",
-                "journaux : Cloud",
-                "Logging",
+                "ACME web : TCP 8080",
+                "journaux : Ops Agent",
             ], symbol="chart", kind="ops", who="O", step=19, style="micro")]
     return out
 
@@ -282,27 +280,27 @@ def managed_column():
         text(2140, 205, "SERVICES MANAGÉS GCP", "zone"),
         text(2140, 224, "hors sous-réseaux · accès privé", "micro"),
         card(2140, 262, 316, 124, "Cloud Storage · V2", [
-            "Object Storage privé, europe-west4",
+            "Object Storage privé · 25 Mio",
             "T22 · le navigateur envoie et lit",
             "les fichiers par URL signée,",
-            "sans passer par les VM",
-        ], symbol="disk", kind="data", step=19, style="micro", **LATER),
+            "HTTPS direct vers le bucket",
+        ], symbol="disk", kind="data", step=19, style="micro"),
         card(2140, 470, 316, 252, "Cloud SQL · PostgreSQL 17", [
             "HA régionale : primaire + secours",
             "IP privée (Private Service Access)",
-            "1 schéma par module :",
+            "rôle API limité aux données",
             "identity, groups, messaging,",
-            "calls, notifications, realtime",
-            "(files et quality en V2)",
+            "calls, notifications, operations,",
+            "files, quality + noyau realtime",
             "aucune FK entre deux schémas",
             "MCD et MLD : vues 8 et 4",
         ], brand="postgresql", who="O", step=19, style="micro"),
         card(2140, 750, 316, 66, "Cloud SQL Backups + PITR", [
             "automatiques · stockage multi-région eu",
         ], symbol="disk", kind="data", step=18, style="micro"),
-        text(2140, 835, "T25 · API GCP : sauvegarde et reset borné", "micro"),
+        text(2140, 835, "T25 · API GCP : sauvegarde et redémarrage", "micro"),
         card(2140, 876, 316, 78, "Cloud Logging", [
-            "journaux centralisés des VM et du LB", "alertes sur les erreurs",
+            "journaux structurés · Ops Agent", "bucket régional · 30 jours",
         ], symbol="chart", kind="ops", who="O", step=18, style="micro"),
         card(2140, 966, 316, 62, "Secret Manager", [
             "VAPID, CSRF, secret TURN, clés LiveKit",
@@ -311,8 +309,8 @@ def managed_column():
             "seule sortie Internet des VM app",
         ], symbol="nat", kind="ops", step=18, style="micro"),
         card(2140, 1124, 316, 96, "Memorystore Redis · V2", [
-            "coordonne les 2 SFU LiveKit", "inutile pour le MVP",
-        ], brand="redis", step=19, style="micro", **LATER),
+            "coordonne les 2 SFU LiveKit", "IP privée · TLS et AUTH",
+        ], brand="redis", step=19, style="micro"),
     ]
 
 
@@ -350,8 +348,8 @@ def delivery():
                "audit · Trivy · images Docker",
            ], brand="actions", step=18, style="micro"),
            card(664, 1352, 268, 96, "GitHub Actions · CD", [
-               "environnement protégé + approbation",
-               "OIDC / WIF : aucune clé JSON",
+               "cible-images : publie via OIDC",
+               "cible : approbation puis migration",
            ], brand="actions", who="O", step=18, style="micro"),
            arrow("M290 1400H346", "ops"), arrow("M608 1400H664", "ops"),
            card(1092, 1340, 300, 92, "Artifact Registry", [
@@ -363,8 +361,8 @@ def delivery():
                "rôle dédié · échec = CD arrêté",
            ], brand="gcp", step=18, style="micro"),
            card(2060, 1340, 394, 92, "Déploiement Compute Engine (MIG)", [
-               "nouveau modèle d’instance avec le digest",
-               "canari APP-A → santé OK → APP-B · rollback",
+               "digests dans all-instances-config",
+               "canari APP-A → LB sain 90 s → APP-B",
            ], brand="gcp", step=18, style="micro"),
            text(2092, 1328, "LIVRAISON DANS GCP : GitHub pousse, GCP applique", "section")]
     return out
@@ -378,21 +376,21 @@ def delivery():
 
 COVERAGE = (
     ("SOCLE OBLIGATOIRE · MVP", (
-        ("Authentification et utilisateurs", "démo", "data"),
-        ("Messagerie privée et de groupe", "démo", "data"),
-        ("Temps réel et historique", "démo", "data"),
-        ("Appel audio à deux", "démo (STUN Google)", "data"),
-        ("Appel vidéo à deux", "démo (STUN Google)", "data"),
-        ("Déploiement et supervision", "démo en CD · Grafana local", "ops"),
+        ("Authentification et utilisateurs", "en ligne", "data"),
+        ("Messagerie privée et de groupe", "en ligne", "data"),
+        ("Temps réel et historique", "en ligne", "data"),
+        ("Appel audio à deux", "direct et relais observés", "data"),
+        ("Appel vidéo à deux", "direct et relais observés", "data"),
+        ("Déploiement et supervision", "livraison approuvée", "data"),
     )),
     ("EXTENSIONS", (
-        ("Conférences vidéo à plusieurs", "V2 · SFU LiveKit", "ops"),
-        ("Partage de fichiers", "V2 · Object Storage", "ops"),
-        ("Partage d’écran", "V2 · getDisplayMedia", "ops"),
-        ("Reprise de connexion", "WS : codée · ICE : V2", "web"),
-        ("Indicateurs de qualité", "V2 · getStats()", "ops"),
-        ("Contrôle d’accès avancé", "rôles codés · admin V2", "web"),
-        ("Scalabilité et disponibilité", "cible : 2 VM, SQL HA", "ops"),
+        ("Conférences vidéo à plusieurs", "3 participants essayés", "data"),
+        ("Partage de fichiers", "transfert vérifié", "data"),
+        ("Partage d’écran", "en cible à vérifier", "web"),
+        ("Reprise de connexion", "WS et ICE à vérifier", "web"),
+        ("Indicateurs de qualité", "mesures observées", "data"),
+        ("Contrôle d’accès avancé", "rôles et console", "data"),
+        ("Scalabilité et disponibilité", "2 VM, SQL HA", "data"),
     )),
     ("TRAVAIL D’INVESTIGATION", (
         ("Tests de charge et performance", "à faire · k6", "ops"),
@@ -408,7 +406,7 @@ COVERAGE = (
 def coverage():
     out = [rect(24, 1478, 1650, 262, "#ffffff", "#8bbd9f", 14),
            text(40, 1505, "COUVERTURE DU SUJET · « Expected Project Scope »", "zone"),
-           text(1658, 1505, "vert : en ligne · bleu : codé en tout ou partie, non déployé · orange : à faire",
+           text(1658, 1505, "Vert : en ligne · bleu : à vérifier ou étude partielle · orange : à faire",
                 "micro", "end")]
     for column, (title, rows) in enumerate(COVERAGE):
         x = 40 + column * 546
@@ -424,15 +422,15 @@ def key_points():
     return [rect(1690, 1478, 766, 262, "#ffffff", "#9db0c4", 14),
             text(1706, 1505, "POINTS CLÉS À DÉFENDRE", "zone"),
             lines(1706, 1533, [
-                "• Monolithe modulaire : 1 image à livrer en 3 semaines, modules isolés et sans cycle.",
+                "• Monolithe modulaire : 1 image API, modules isolés et sans cycle.",
                 "• 1 schéma par module : un module pourra devenir un service avec sa base (V3).",
                 "• Appel à deux en pair-à-pair : le média ne charge pas les VM. SFU en conférence.",
-                "• SPOF restant : coturn unique (et DNS ISEN). API sur 2 zones, SQL en HA.",
+                "• Points uniques : coturn, supervision et DNS ISEN. API et SQL sur deux zones.",
                 "• Le MIG remplace une VM en panne. Kubernetes (GKE) reste une évolution.",
-                "• TLS dès que le trafic sort d’une VM. Certificats publics : GCP et ACME.",
+                "• TLS vers Nginx et SQL. HTTP entre Nginx et Fastify sur la VM.",
                 "• Contrats écrits avant le code : OpenAPI (REST) et AsyncAPI (WebSocket).",
                 "• STUN/TURN maison : région et données maîtrisées ; coût VM + IP + trafic.",
-                "• RGPD : données en europe-west4. DNS, LB, GitHub et Push à documenter.",
+                "• Cloud SQL, fichiers et journaux en europe-west4. Sauvegardes SQL en eu.",
                 "• Budget à chiffrer. Repli : 1 VM app, SQL zonal, ni SFU ni Redis.",
             ], "small", 21)]
 
@@ -450,8 +448,6 @@ def legend():
                                          ("A", "accès Admin"))):
         y = 1548 + i * 32
         out += [badge(2500, y, letter), text(2542, y + 5, title, "small")]
-    out += [rect(2488, 1634, 42, 18, LATER["fill"], LATER["stroke"], 4, width=1.5, dash="6 4"),
-            text(2542, 1648, "prévu en V2", "small")]
     out.append(lines(2488, 1674, [
         "Txx = flux nommé. Protocole,",
         "port, données et test dans",
@@ -472,6 +468,7 @@ def connections():
         arrow("M752 130V57H960", "web", dashed=True),
         arrow("M764 244H864V516H990", "web", both=True),
         arrow("M764 690H864V516", "web", head=False),
+        arrow("M764 220H835V174H2096V322H2140", "data", both=True),
         arrow("M990 622H900V286H764", "web", dashed=True),
         arrow("M900 622V752H764", "web", dashed=True),
         arrow("M1180 498H1248", "web"),
@@ -484,7 +481,11 @@ def connections():
         arrow("M764 1240H1769V1220", "media", both=True, dashed=True),
         arrow("M1619 1240V1220", "media", dashed=True),
         # Admission, data, operations
-        arrow("M1769 940V1034", "media", dashed=True),
+        arrow("M1849 988V995H1769V1034", "media", dashed=True),
+        arrow("M1769 995H1619V1034", "media", dashed=True),
+        arrow("M1842 1232H2096V1180H2140", "data"),
+        arrow("M1619 1220V1232H1842", "data", head=False),
+        arrow("M1769 1220V1232", "data", head=False),
         arrow("M2040 1000V988", "ops", dashed=True),
         arrow("M2058 662H2140", "data", both=True),
         arrow("M2298 722V750", "data"),
@@ -500,15 +501,15 @@ def connections():
     ]
     labels = [
         flow(856, 57, ["T01 · DNS"], "web", 84),
+        flow(1520, 174, ["T22 · PUT et GET signés"], "data", 166),
         flow(864, 392, ["T02 ⇄", "HTTPS · WSS", "REST · 443"], "web", 100),
         flow(888, 718, ["T04", "build React", "+ /sw.js"], "web", 92),
         flow(1202, 470, ["T03", ":8443"], "web", 50),
         flow(640, 603, ["T11 · média direct A ⇄ B", "appel à deux · DTLS-SRTP"], "media", 196),
         flow(1590, 116, ["T15 · Web Push : le fournisseur réveille le service worker A ou B"], "push", 440),
         flow(1010, 1100, ["T12 · STUN / TURN", "UDP 3478 · TLS 5349"], "media", 150),
-        flow(1066, 1008, ["T26 · échéances TLS publiques"], "ops", 212),
-        flow(1010, 1212, ["T13 · V2 · conférence via SFU", "UDP 7882 · secours TCP 7881"], "media", 200),
-        flow(1862, 982, ["T13 · jeton de salle (V2)"], "media", 168),
+        flow(1010, 1212, ["T13 · conférence via SFU", "UDP 7882 · secours TCP 7881"], "media", 200),
+        flow(1668, 994, ["T13 · signalisation et API SFU"], "media", 205),
         flow(2111, 634, ["T09", "SQL"], "data", 44),
         flow(2388, 736, ["T21 · sauvegarde"], "data", 126),
         flow(2300, 851, ["T14 · HTTPS 443 via Cloud NAT · VAPID"], "push", 270),
@@ -520,7 +521,7 @@ def connections():
         flow(1475, 1448, ["T19 · lance la migration"], "ops", 170),
         flow(1975, 1386, ["T19 · puis"], "ops", 82),
         flow(1386, 1296, ["T20 · pull par digest"], "ops", 142),
-        flow(1892, 1296, ["T19 · met à jour APP-A puis APP-B"], "ops", 224),
+        flow(1892, 1296, ["T19 · canari APP-A, puis APP-B"], "ops", 224),
     ]
     return paths + labels
 
@@ -529,10 +530,10 @@ def render_global_view():
     page = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
         f'viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title description">',
-        '<title id="title">ChatISEN · Architecture cible GCP</title>',
+        '<title id="title">ChatISEN · Architecture en production</title>',
         '<desc id="description">Personas User, Admin et Ops, deux navigateurs React avec leur service worker et '
         'leur média direct, load balancer, VPC et pare-feu, Nginx et un monolithe modulaire Fastify sur deux '
-        'zones, PostgreSQL, coturn, supervision, extensions V2, fournisseurs Web Push, livraison par GitHub '
+        'zones, PostgreSQL, coturn, supervision, console du webmaster, fournisseurs Web Push, livraison par GitHub '
         'Actions et couverture du sujet.</desc>',
         f"<defs>{markers()}</defs>",
         stylesheet(),

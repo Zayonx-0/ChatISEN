@@ -1,125 +1,62 @@
 @startuml
 !pragma layout smetana
 !include style.iuml
+title PostgreSQL 17 · un schéma par module
+left to right direction
 hide circle
-title 04 · MLD · un schéma PostgreSQL par module, aucune clé étrangère entre schémas
-
-package "identity" #E9EFFD {
-class "users" as U {
-  PK id
-  handle UNIQUE · display_name
-  {field} password_hash (Argon2id)
-  {field} global_role (V2) · disabled_at (V2)
+hide empty methods
+entity "identity" as i {
+  users
+  sessions
+  audit_log
 }
-class "sessions" as S {
-  PK id · FK user_id
-  token_hash UNIQUE
-  expires_at · revoked_at
+entity "groups" as g {
+  conversations
+  members
+  creation_commands
 }
+entity "messaging" as m {
+  messages
 }
-package "groups" #EFE8FA {
-class "conversations" as C {
-  PK id · type · title · closed_at
-  paire UNIQUE pour une conversation privée
+entity "realtime · noyau" as r {
+  streams
+  events
+  user_events
+  outbox
 }
-class "members" as M {
-  PK conversation_id + user_id
-  FK conversation_id
-  role · joined_at · left_at
+entity "calls" as c {
+  calls
+  participants
+  media_jobs
+  webhook_receipts
 }
-class "creation_commands" as Cmd {
-  PK user_id + client_id
-  FK conversation_id
+entity "files" as f {
+  files
 }
+entity "quality" as q {
+  samples
 }
-package "realtime (noyau partagé)" #EEF6F0 {
-class "streams" as St {
-  PK conversation_id
-  last_seq
+entity "notifications" as n {
+  push_subscriptions
+  push_deliveries
 }
-class "events" as E {
-  PK conversation_id + seq
-  FK conversation_id → streams
-  event_type · payload · occurred_at
+entity "operations" as o {
+  restart_gate
 }
-class "outbox" as O {
-  PK event_id
-  FK conversation_id + seq
-  destinataire · publié_le
+entity "public" as p {
+  _chatisen_migrations
 }
-}
-package "messaging" #E6F5EA {
-class "messages" as Msg {
-  PK id
-  conversation_id + seq UNIQUE
-  {field} sender_id · file_id (V2)
-  {field} client_id (UNIQUE par expéditeur) · text
-}
-}
-package "files (V2)" #FDF1DC {
-class "files" as F {
-  PK id · conversation_id · owner_id
-  object_key UNIQUE · media_type
-  size_bytes · sha256 · state
-}
-}
-package "calls" #E3F3F4 {
-class "calls" as Call {
-  PK id · conversation_id · initiator_id
-  {field} mode · topology (p2p, sfu) · state
-}
-class "participants" as P {
-  PK call_id + user_id · FK call_id
-  session_id · state
-}
-class "media_jobs · webhook_receipts (V2)" as Jobs {
-  travaux et anti-rejeu liés au SFU
-}
-}
-package "quality (V2)" #FBE8EF {
-class "samples" as Q {
-  PK id · call_id · user_id
-  window_start · packets_lost
-  jitter_ms · rtt_ms · bitrate_kbps
-  candidate_type
-}
-}
-package "notifications" #FBEDEA {
-class "push_subscriptions" as Sub {
-  PK id · user_id · session_id
-  endpoint UNIQUE · p256dh · auth
-}
-class "push_deliveries" as D {
-  PK event_id + subscription_id
-  FK subscription_id
-  state · attempts · lease_until
-}
-}
-
-U "1" -- "0..*" S
-C "1" -- "1..*" M
-C "1" -- "0..1" Cmd
-St "1" -- "0..*" E
-E "1" -- "0..1" O
-Call "1" -- "1..*" P
-Call "1" -- "0..*" Jobs
-Sub "1" -- "0..*" D
-
-M ..> U : user_id
-St ..> C : conversation_id
-Msg ..> E : seq
-Msg ..> F : file_id
-F ..> C
-Call ..> C
-P ..> U
-Q ..> Call
-Sub ..> S : session_id
-D ..> O : event_id
-
+g ..> i : user_id
+m ..> g : conversation_id
+m ..> f : file_id
+m ..> r : conversation_id et seq
+c ..> g : conversation_id
+f ..> g : conversation_id
+q ..> c : call_id
+n ..> i : user_id et session_id
+o ..> i : actor_id
 legend bottom
-  Trait plein : clé étrangère à l’intérieur d’un schéma. Pointillé : référence logique par UUID, sans FK.
-  L’intégrité entre modules passe par leurs ports et leurs événements (prêt pour « une base par service »).
-  Envoi d’un message : séquence, événement, message et outbox dans une seule transaction.
-  État au 26/11 : les migrations actuelles utilisent un schéma unique avec des FK entre domaines (annexes SQL).
+  Pointillés : références logiques contrôlées par les modules, sans clé étrangère entre schémas.
+  Tables, colonnes et clés physiques dans les vues 12 et 13. SQL exact dans les migrations.
 endlegend
 @enduml

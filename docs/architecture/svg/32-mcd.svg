@@ -18,7 +18,7 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 </style>
 <rect x="0" y="0" width="1980" height="1485" rx="0" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
 <text x="40" y="56" class="title" text-anchor="start">MCD · Modèle conceptuel de données (Merise)</text>
-<text x="42" y="86" class="subtitle" text-anchor="start">Entités, associations et cardinalités (min,max). Identifiant souligné. (1,1) R : identifiant relatif à la conversation. Cadre pointillé : V2.</text>
+<text x="42" y="86" class="subtitle" text-anchor="start">Entités, associations et cardinalités (min,max). Identifiant souligné. (1,1) R : identifiant relatif à la conversation. Tables techniques et audit dans le MLD.</text>
 <g transform="translate(0 110)">
 <path class="relation" d="M200 150V260" fill="none" stroke="#3b556f" stroke-width="1.700"/>
 <path class="relation" d="M200 392V480" fill="none" stroke="#3b556f" stroke-width="1.700"/>
@@ -56,10 +56,10 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 <text x="94" y="556" class="small" text-anchor="start">identifiant (unique)</text>
 <text x="94" y="577" class="small" text-anchor="start">nom_affiché</text>
 <text x="94" y="598" class="small" text-anchor="start">hash_mot_de_passe</text>
-<text x="94" y="619" class="small" text-anchor="start">rôle_global (V2)</text>
+<text x="94" y="619" class="small" text-anchor="start">rôle_global, désactivé_le</text>
 <text x="94" y="640" class="small" text-anchor="start">créé_le</text>
 <rect x="860" y="150" width="300" height="130" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6"/>
-<rect x="861" y="151" width="298" height="32" rx="5" fill="#d8efdf" stroke="none" stroke-width="1.2"/>
+<rect x="861" y="151" width="298" height="32" rx="5" fill="#e6ebee" stroke="none" stroke-width="1.2"/>
 <text x="1010.0" y="173" class="card" text-anchor="middle">ÉVÉNEMENT</text>
 <text x="874" y="205" class="small" text-decoration="underline" font-weight="700">numéro_seq (relatif)</text>
 <text x="874" y="226" class="small" text-anchor="start">type</text>
@@ -70,7 +70,7 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 <text x="1680.0" y="173" class="card" text-anchor="middle">MESSAGE</text>
 <text x="1534" y="205" class="small" text-decoration="underline" font-weight="700">id_message</text>
 <text x="1534" y="226" class="small" text-anchor="start">clé_client (anti-doublon)</text>
-<text x="1534" y="247" class="small" text-anchor="start">texte</text>
+<text x="1534" y="247" class="small" text-anchor="start">type, texte</text>
 <text x="1534" y="268" class="small" text-anchor="start">créé_le</text>
 <rect x="860" y="480" width="300" height="160" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6"/>
 <rect x="861" y="481" width="298" height="32" rx="5" fill="#e8defa" stroke="none" stroke-width="1.2"/>
@@ -80,34 +80,35 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 <text x="874" y="577" class="small" text-anchor="start">titre</text>
 <text x="874" y="598" class="small" text-anchor="start">créée_le</text>
 <text x="874" y="619" class="small" text-anchor="start">fermée_le</text>
-<rect x="1520" y="490" width="320" height="150" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6" stroke-dasharray="8 5"/>
+<rect x="1520" y="490" width="320" height="150" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6"/>
 <rect x="1521" y="491" width="318" height="32" rx="5" fill="#fde9c8" stroke="none" stroke-width="1.2"/>
 <text x="1680.0" y="513" class="card" text-anchor="middle">FICHIER</text>
 <text x="1534" y="545" class="small" text-decoration="underline" font-weight="700">id_fichier</text>
 <text x="1534" y="566" class="small" text-anchor="start">nom, type_mime, taille</text>
 <text x="1534" y="587" class="small" text-anchor="start">empreinte SHA-256</text>
 <text x="1534" y="608" class="small" text-anchor="start">clé_objet, état</text>
+<text x="1534" y="629" class="small" text-anchor="start">créé_le, confirmé_le, joint_le</text>
 <rect x="860" y="860" width="300" height="200" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6"/>
 <rect x="861" y="861" width="298" height="32" rx="5" fill="#d3eef0" stroke="none" stroke-width="1.2"/>
 <text x="1010.0" y="883" class="card" text-anchor="middle">APPEL</text>
 <text x="874" y="915" class="small" text-decoration="underline" font-weight="700">id_appel</text>
 <text x="874" y="936" class="small" text-anchor="start">mode : audio ou vidéo</text>
 <text x="874" y="957" class="small" text-anchor="start">topologie : p2p ou sfu</text>
-<text x="874" y="978" class="small" text-anchor="start">état</text>
-<text x="874" y="999" class="small" text-anchor="start">créé_le, terminé_le</text>
-<rect x="1520" y="940" width="320" height="270" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6" stroke-dasharray="8 5"/>
+<text x="874" y="978" class="small" text-anchor="start">état, première_route_média</text>
+<text x="874" y="999" class="small" text-anchor="start">créé_le, activé_le, terminé_le</text>
+<rect x="1520" y="940" width="320" height="270" rx="6" fill="#ffffff" stroke="#27405b" stroke-width="1.6"/>
 <rect x="1521" y="941" width="318" height="32" rx="5" fill="#f8dce8" stroke="none" stroke-width="1.2"/>
 <text x="1680.0" y="963" class="card" text-anchor="middle">MESURE QUALITÉ</text>
 <text x="1534" y="995" class="small" text-decoration="underline" font-weight="700">id_mesure</text>
-<text x="1534" y="1016" class="small" text-anchor="start">début_de_fenêtre</text>
+<text x="1534" y="1016" class="small" text-anchor="start">collecté_le</text>
 <text x="1534" y="1037" class="small" text-anchor="start">paquets reçus et perdus</text>
 <text x="1534" y="1058" class="small" text-anchor="start">gigue_ms, rtt_ms</text>
 <text x="1534" y="1079" class="small" text-anchor="start">débit_kbps</text>
 <text x="1534" y="1100" class="small" text-anchor="start">type_de_candidat</text>
 <rect x="125.0" y="185.0" width="150" height="44" rx="22" fill="#fffdf3" stroke="#8a6d1d" stroke-width="1.6" class="flow-label"/>
 <text x="200" y="212.0" class="section" text-anchor="middle">RATTACHER</text>
-<rect x="135.0" y="420.0" width="130" height="44" rx="22" fill="#fffdf3" stroke="#8a6d1d" stroke-width="1.6" class="flow-label"/>
-<text x="200" y="447.0" class="section" text-anchor="middle">OUVRIR</text>
+<rect x="135.0" y="414.0" width="130" height="44" rx="22" fill="#fffdf3" stroke="#8a6d1d" stroke-width="1.6" class="flow-label"/>
+<text x="200" y="441.0" class="section" text-anchor="middle">OUVRIR</text>
 <rect x="525.0" y="520.0" width="210" height="80" rx="22" fill="#fffdf3" stroke="#8a6d1d" stroke-width="1.6" class="flow-label"/>
 <text x="630" y="547.0" class="section" text-anchor="middle">ÊTRE MEMBRE</text>
 <text x="630" y="566.0" class="micro" text-anchor="middle">rôle</text>
@@ -141,8 +142,8 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 <text x="212" y="170" class="mono" text-anchor="start">1,1</text>
 <rect x="208" y="240" width="32" height="19" rx="3" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
 <text x="212" y="254" class="mono" text-anchor="start">0,n</text>
-<rect x="208" y="400" width="32" height="19" rx="3" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
-<text x="212" y="414" class="mono" text-anchor="start">1,1</text>
+<rect x="208" y="395" width="32" height="19" rx="3" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
+<text x="212" y="409" class="mono" text-anchor="start">1,1</text>
 <rect x="208" y="460" width="32" height="19" rx="3" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
 <text x="212" y="474" class="mono" text-anchor="start">0,n</text>
 <rect x="406" y="536" width="32" height="19" rx="3" fill="#f6f8fc" stroke="none" stroke-width="1.2"/>
@@ -212,5 +213,7 @@ text.web{fill:#1f56c9}text.media{fill:#0b7a83}text.data{fill:#146c43}text.ops{fi
 <text x="1093" y="1463" class="small" text-anchor="start">module quality</text>
 <rect x="1270" y="1450" width="20" height="16" rx="3" fill="#f6d9d4" stroke="#27405b" stroke-width="1.2"/>
 <text x="1298" y="1463" class="small" text-anchor="start">module notifications</text>
-<text x="1520" y="1463" class="small" text-anchor="start">Tables techniques : voir le MLD (vue 4).</text>
+<rect x="1475" y="1450" width="20" height="16" rx="3" fill="#e6ebee" stroke="#27405b" stroke-width="1.2"/>
+<text x="1503" y="1463" class="small" text-anchor="start">noyau realtime</text>
+<text x="1645" y="1463" class="small" text-anchor="start">Verrou operations et audit : voir le MLD.</text>
 </svg>

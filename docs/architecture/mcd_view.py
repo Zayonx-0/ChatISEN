@@ -12,8 +12,7 @@ from svgkit import markers, rect, stylesheet, text
 WIDTH, HEIGHT = 1980, 1485
 
 TINTS = {"identity": "#dbe7ff", "groups": "#e8defa", "messaging": "#d8efdf", "files": "#fde9c8",
-         "calls": "#d3eef0", "quality": "#f8dce8", "notifications": "#f6d9d4"}
-LATER = {"files", "quality"}
+         "calls": "#d3eef0", "quality": "#f8dce8", "notifications": "#f6d9d4", "realtime": "#e6ebee"}
 
 # name: x, y, width, module, identifier, attributes
 ENTITIES = {
@@ -22,26 +21,26 @@ ENTITIES = {
     "SESSION": (80, 260, 240, "identity", "id_session",
                 ["empreinte_jeton (SHA-256)", "expire_le", "révoquée_le"]),
     "UTILISATEUR": (80, 480, 320, "identity", "id_utilisateur",
-                    ["identifiant (unique)", "nom_affiché", "hash_mot_de_passe", "rôle_global (V2)", "créé_le"]),
-    "ÉVÉNEMENT": (860, 150, 300, "messaging", "numéro_seq (relatif)",
+                    ["identifiant (unique)", "nom_affiché", "hash_mot_de_passe", "rôle_global, désactivé_le", "créé_le"]),
+    "ÉVÉNEMENT": (860, 150, 300, "realtime", "numéro_seq (relatif)",
                   ["type", "contenu", "survenu_le"]),
     "MESSAGE": (1520, 150, 320, "messaging", "id_message",
-                ["clé_client (anti-doublon)", "texte", "créé_le"]),
+                ["clé_client (anti-doublon)", "type, texte", "créé_le"]),
     "CONVERSATION": (860, 480, 300, "groups", "id_conversation",
                      ["type : privée ou groupe", "titre", "créée_le", "fermée_le"]),
     "FICHIER": (1520, 490, 320, "files", "id_fichier",
-                ["nom, type_mime, taille", "empreinte SHA-256", "clé_objet, état"]),
+                ["nom, type_mime, taille", "empreinte SHA-256", "clé_objet, état", "créé_le, confirmé_le, joint_le"]),
     "APPEL": (860, 860, 300, "calls", "id_appel",
-              ["mode : audio ou vidéo", "topologie : p2p ou sfu", "état", "créé_le, terminé_le"]),
+              ["mode : audio ou vidéo", "topologie : p2p ou sfu", "état, première_route_média", "créé_le, activé_le, terminé_le"]),
     "MESURE QUALITÉ": (1520, 940, 320, "quality", "id_mesure",
-                       ["début_de_fenêtre", "paquets reçus et perdus", "gigue_ms, rtt_ms",
+                       ["collecté_le", "paquets reçus et perdus", "gigue_ms, rtt_ms",
                         "débit_kbps", "type_de_candidat"]),
 }
 
 # name: centre x, centre y, width, attributes carried by the association
 ASSOCIATIONS = [
     ("RATTACHER", 200, 207, 150, []),
-    ("OUVRIR", 200, 442, 130, []),
+    ("OUVRIR", 200, 436, 130, []),
     ("ÊTRE MEMBRE", 630, 560, 210, ["rôle", "rejoint_le, quitté_le"]),
     ("ENVOYER", 940, 70, 140, []),
     ("JOURNALISER", 1010, 378, 170, []),
@@ -59,7 +58,7 @@ ASSOCIATIONS = [
 
 # Orthogonal legs; every association is drawn over the junction of its two legs.
 LINKS = [
-    "M200 150V260", "M200 392V480",                                   # push - session - user
+    "M200 150V260", "M200 392V480",                                   # abonnement, session et utilisateur
     "M400 560H860",                                                   # membership
     "M370 480V70H1680V150",                                           # send
     "M1010 480V280", "M1160 205H1520", "M1120 480V330H1520",          # journal, materialise, contain
@@ -74,7 +73,7 @@ LINKS = [
 # x, y, (min,max) next to the entity it qualifies
 CARDINALITIES = [
     (212, 170, "1,1"), (212, 254, "0,n"),       # RATTACHER : abonnement, session
-    (212, 414, "1,1"), (212, 474, "0,n"),       # OUVRIR : session, utilisateur
+    (212, 409, "1,1"), (212, 474, "0,n"),       # OUVRIR : session, utilisateur
     (410, 550, "0,n"), (822, 550, "1,n"),       # ÊTRE MEMBRE
     (380, 466, "0,n"), (1692, 140, "1,1"),      # ENVOYER
     (1022, 474, "0,n"), (1022, 304, "(1,1) R"),  # JOURNALISER (identifiant relatif)
@@ -115,8 +114,7 @@ def check_geometry():
 def entity(name):
     x, y, w, module, identifier, attributes = ENTITIES[name]
     h = HEIGHTS[name]
-    later = module in LATER
-    out = [rect(x, y, w, h, "#ffffff", "#27405b", 6, width=1.6, dash="8 5" if later else ""),
+    out = [rect(x, y, w, h, "#ffffff", "#27405b", 6, width=1.6),
            rect(x + 1, y + 1, w - 2, 32, TINTS[module], radius=5),
            text(x + w / 2, y + 23, name, "card", "middle"),
            f'<text x="{x + 14}" y="{y + 55}" class="small" text-decoration="underline" '
@@ -153,7 +151,7 @@ def render_mcd_view():
     legend = []
     x = 40
     for module, tint in TINTS.items():
-        legend += [rect(x, 1450, 20, 16, tint, "#27405b", 3), text(x + 28, 1463, f"module {module}", "small")]
+        legend += [rect(x, 1450, 20, 16, tint, "#27405b", 3), text(x + 28, 1463, f"noyau {module}" if module == "realtime" else f"module {module}", "small")]
         x += 205
     page = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
@@ -163,10 +161,10 @@ def render_mcd_view():
         rect(0, 0, WIDTH, HEIGHT, "#f6f8fc", radius=0),
         text(40, 56, "MCD · Modèle conceptuel de données (Merise)", "title"),
         text(42, 86, "Entités, associations et cardinalités (min,max). Identifiant souligné. "
-                     "(1,1) R : identifiant relatif à la conversation. Cadre pointillé : V2.", "subtitle"),
+                     "(1,1) R : identifiant relatif à la conversation. Tables techniques et audit dans le MLD.", "subtitle"),
         '<g transform="translate(0 110)">', *body, "</g>",
         *legend,
-        text(1520, 1463, "Tables techniques : voir le MLD (vue 4).", "small"),
+        text(1645, 1463, "Verrou operations et audit : voir le MLD.", "small"),
         "</svg>",
     ]
     return "\n".join(page) + "\n"

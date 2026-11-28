@@ -102,6 +102,7 @@
       gap: .4rem .7rem;
       font-size: .88rem;
     }
+    .view-status { flex-basis: 100%; margin: 0; font-size: .88rem; color: #66431a; }
     .canvas {
       position: relative;
       min-width: 0;
@@ -195,8 +196,8 @@
 </head>
 <body>
   <header class="masthead">
-    <h1>ChatISEN · Architecture</h1>
-    <a id="guide" href="README.md" target="_blank" rel="noopener">Guide de reconstruction</a>
+    <h1>ChatISEN · Architecture de production</h1>
+    <a id="guide" href="README.md" target="_blank" rel="noopener">Dossier et sources</a>
   </header>
 
   <nav class="sidebar" aria-labelledby="c4-label">
@@ -221,6 +222,7 @@
         <button type="button" id="fullscreen">Plein écran</button>
         <a id="svg-link" class="svg-link" download>Télécharger le SVG</a>
       </div>
+      <p id="view-status" class="view-status" role="status" hidden></p>
       <div class="detail-path" id="detail-path" hidden>
         <a id="back-to-level" href="#">Revenir au diagramme principal</a>
         <strong id="detail-title"></strong>
@@ -247,6 +249,8 @@
   <script src="lecteur.js"></script>
   <script>
     const views = architecture.views;
+    const pending = new Set(architecture.pending);
+    const viewLabel = ({id, title}) => pending.has(id) ? title + ' · SVG à régénérer' : title;
     const defaultView = views.findIndex(({id}) => id === '05-architecture-globale');
     const byId = (id) => document.getElementById(id);
     const viewer = byId('viewer');
@@ -275,8 +279,9 @@
     byId('guide').href = sourceUrl('README.md');
     const parents = new Map(views.flatMap((level, index) =>
       level.details.map(({id}) => [id, index])));
-    const links = views.map(({id, title}, index) => {
-      const label = (index + 1) + ' · ' + title;
+    const links = views.map((view, index) => {
+      const {id} = view;
+      const label = (index + 1) + ' · ' + viewLabel(view);
       const item = document.createElement('li');
       const link = document.createElement('a');
       link.href = '#' + id;
@@ -348,7 +353,7 @@
       return panel;
     }
 
-    function makeNotes({build, check, links, steps, stepsTitle, wire, contract, sql, tables = []}) {
+    function makeNotes({build, check, links, steps, stepsTitle, wire, sql, tables = []}) {
       const notes = byId('notes-template').content.cloneNode(true);
       notes.querySelector('.build-note').textContent = build;
       notes.querySelector('.check-note').textContent = check;
@@ -364,13 +369,12 @@
       for (const title of tables) notes.append(makeInventoryPanel(title));
       if (steps) notes.append(makeTextPanel(stepsTitle || 'Commandes du banc de test', steps));
       if (wire) notes.append(makeTextPanel('Exemple complet sur le réseau', wire));
-      if (contract) notes.append(makeTextPanel('Opérations OpenAPI encore à raccorder', architecture.contractGaps));
       if (sql) notes.append(makeSqlPanel());
       return notes;
     }
 
     function makeDetail(level, detail) {
-      const panel = makePanel(detail.title);
+      const panel = makePanel(viewLabel(detail));
       panel.className = 'detail-card';
       panel.dataset.detail = detail.id;
       panel.setAttribute('name', 'diagrammes-du-niveau');
@@ -379,9 +383,13 @@
       preview.href = '#' + level.id + '/' + detail.id;
       const image = document.createElement('img');
       image.alt = '';
-      image.loading = 'lazy';
-      image.src = svgPath(detail.id);
-      preview.append(image, 'Agrandir le diagramme dans le lecteur');
+      if (pending.has(detail.id)) {
+        preview.textContent = 'Ouvrir l’ancien SVG';
+      } else {
+        image.loading = 'lazy';
+        image.src = svgPath(detail.id);
+        preview.append(image, 'Agrandir le diagramme dans le lecteur');
+      }
       panel.append(preview, makeNotes(detail));
       return panel;
     }
@@ -436,8 +444,9 @@
       const openRecord = !changedLevel && (record.open || Boolean(selectedDetail));
       current = selected;
       selectedDetail = detail?.id;
-      const title = (current + 1) + ' · ' + level.title;
-      const src = svgPath(detail?.id || level.id);
+      const selectedView = detail ?? level;
+      const title = (current + 1) + ' · ' + viewLabel(level);
+      const src = svgPath(selectedView.id);
       previous.disabled = selected === 0;
       next.disabled = selected === views.length - 1;
       links.forEach((link, i) => {
@@ -457,10 +466,17 @@
         ? 'Détails, tests et sources (' + level.details.length + ')'
         : 'Guide de présentation, flux et sources';
       byId('detail-path').hidden = !detail;
-      byId('detail-title').textContent = detail?.title || '';
+      byId('detail-title').textContent = detail ? viewLabel(detail) : '';
+      const viewStatus = byId('view-status');
+      const status = [
+        selectedView.archive ? 'Archive historique. La vue 5 présente la production.' : '',
+        pending.has(selectedView.id) ? 'Ancien SVG. Les sources à jour sont dans les détails de la vue.' : '',
+      ].filter(Boolean).join(' ');
+      viewStatus.textContent = status;
+      viewStatus.hidden = !status;
       byId('back-to-level').href = '#' + level.id;
       byId('svg-link').href = src;
-      document.title = (detail?.title || title) + ' · ChatISEN';
+      document.title = (detail ? viewLabel(detail) : title) + ' · ChatISEN';
       diagram.hidden = true;
       message.hidden = false;
       message.textContent = 'Chargement…';

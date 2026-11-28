@@ -1,6 +1,6 @@
 # Contrat temps réel de la cible ChatISEN. OpenAPI décrit le REST ; AsyncAPI décrit ce qui circule sur la WebSocket.
 # Un seul socket par onglet, découpé en topics. Les enveloppes reprennent packages/contracts/schemas/ws.json.
-# x-code : api = apps/api (cible), demo = serveur en ligne (format plus simple), a-faire.
+# x-code : api = apps/api (cible), demo = profil standalone archivé (format plus simple), a-faire.
 asyncapi: 3.0.0
 info:
   title: ChatISEN WebSocket
