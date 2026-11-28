@@ -28,6 +28,7 @@ OLD_MAPPING='assertion.repository_id'
 NEW_MAPPING="assertion.environment=='cible' ? assertion.repository_id : 'cible-images-$REPO_ID'"
 WIF_ROLE=roles/iam.workloadIdentityUser
 WRITER=roles/artifactregistry.writer
+READER=roles/artifactregistry.reader
 
 gc() { gcloud "$@" --project "$PROJECT" --quiet; }
 provider() { gc iam workload-identity-pools providers "$1" chatisen --location=global --workload-identity-pool=github "${@:2}"; }
@@ -118,6 +119,10 @@ case $mode in
       jq -es 'any(.[].jobs[]; .name == "Déployer sur la cible" and .conclusion == "success" and
         any(.steps[]; .name == "Migrer, déployer par zone et vérifier" and .conclusion == "success"))' >/dev/null ||
       die "Le déploiement vérifié doit avoir réellement tourné."
+    # Mettre à jour la tâche de migration exige de lire l'image : cette lecture est posée
+    # avant de retirer l'écriture qui la donnait jusque-là.
+    gc artifacts repositories add-iam-policy-binding chatisen --location="$REGION" \
+      --role="$READER" --member="serviceAccount:$DEPLOY" --condition=None >/dev/null
     if has "$policy" "$OLD_MEMBER"; then remove "$DEPLOY" "$OLD_MEMBER"; fi
     registry_policy=$(repo_policy)
     if jq -e --arg member "serviceAccount:$DEPLOY" --arg role "$WRITER" '

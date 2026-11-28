@@ -32,3 +32,11 @@ test('CI : chaque pull request construit et analyse les images avant la fusion',
   assert.equal(ci.match(/bash infra\/gcp\/cd\/scan\.sh/g)?.length, 2);
   assert.match(readFileSync('infra/gcp/cd/publish.sh', 'utf8'), /scan\.sh" "\$tag"; fi\nif \[\[ \$built == 1 \]\]; then docker push/);
 });
+
+test('CD : le déploiement garde la lecture du registre quand son écriture est retirée', () => {
+  const script = readFileSync('infra/gcp/cd/wif.sh', 'utf8');
+  const finalize = script.slice(script.indexOf('  finalize)'), script.indexOf('  rollback)'));
+  const read = finalize.search(/add-iam-policy-binding chatisen[^\n]*\\\n\s+--role="\$READER" --member="serviceAccount:\$DEPLOY"/);
+  const removal = finalize.indexOf('remove-iam-policy-binding');
+  assert.ok(read >= 0 && removal > read, 'la lecture doit être posée avant tout retrait');
+});
