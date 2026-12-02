@@ -1,6 +1,6 @@
 # Journal chronologique des preuves
 
-Ce journal conserve les observations, y compris les échecs et les essais ignorés. Les dates sont en UTC ; lorsqu'un document source ne donne que le jour, l'heure reste inconnue. Un SHA indique le code examiné ou testé, pas nécessairement le commit contenant ce journal. Les liens de run concernent le dépôt privé et exigent ses droits d'accès. Les extraits sont volontairement limités aux lignes utiles, sans jeton, cookie ni données personnelles.
+Ce journal conserve les observations, y compris les échecs et les essais ignorés. Les dates sont en UTC ; lorsqu'un document source ne donne que le jour, l'heure reste inconnue. Un SHA indique le code examiné ou testé, pas nécessairement le commit contenant ce journal. Les liens de run historiques renvoient à des exécutions enregistrées lorsque le dépôt était privé. Les extraits sont volontairement limités aux lignes utiles, sans jeton, cookie ni données personnelles.
 
 ## E00 — Initialisation, V1.0 publiée et ouverture de R01
 
@@ -94,7 +94,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** fournir une couche SQL explicite pour utilisateurs, sessions, conversations, membres et messages ; verrouiller la séquence, écrire l'événement et le message dans une transaction, puis rendre un retry par `clientId` idempotent.
 - **Observé :** `PostgresRepository` ajoute le pool, les transactions, les sessions avec hash et révocation, les directs/groupes, l'appartenance, la pagination et `appendMessage` avec `FOR UPDATE`, événement `conversation_events` et retry idempotent. Le test d'intégration vise migration, utilisateurs, session, direct, message, retry et révocation ; il n'était pas inclus dans la suite exécutée par ce premier run. Le run [45179423750](https://github.com/Zayonx-0/ChatISEN/actions/runs/45179423750) est vert.
 - **Limite :** le test d'intégration était ignoré localement sans `DATABASE_URL` et n'était pas inclus dans le run CI 45179423750 malgré la présence de PostgreSQL ; ce run ne prouve que la compilation du repository. Son inclusion dans la suite est en cours ; le repository ne suffit pas à démontrer le parcours métier. `server.ts` n'utilise pas encore ce repository, les routes `/api/v1` ne sont pas alignées et le redémarrage de l'API n'est pas prouvé.
-- **Sources :** [commit C](https://github.com/Zayonx-0/ChatISEN/commit/2bb0a9b136e0ba3352e12625fb11265f3285b014), [repository](../../apps/api/src/repositories/postgres.ts), [test d'intégration](../../tests/integration/c/postgres-repository.test.ts), [run CI](https://github.com/Zayonx-0/ChatISEN/actions/runs/45179423750).
+- **Sources :** [commit C](https://github.com/Zayonx-0/ChatISEN/commit/2bb0a9b136e0ba3352e12625fb11265f3285b014), [repository](https://github.com/Zayonx-0/ChatISEN/blob/2bb0a9b136e0ba3352e12625fb11265f3285b014/apps/api/src/repositories/postgres.ts), [test d'intégration](https://github.com/Zayonx-0/ChatISEN/blob/2bb0a9b136e0ba3352e12625fb11265f3285b014/tests/integration/c/postgres-repository.test.ts), [run CI](https://github.com/Zayonx-0/ChatISEN/actions/runs/45179423750).
 
 
 ## E10 — Test PostgreSQL exécuté et concurrence corrigée
@@ -104,7 +104,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** inclure le test repository dans `scripts/test.mjs` et vérifier réellement sur PostgreSQL les retries, les conflits, le rollback et le retrait concurrent.
 - **Observé :** le run [45190081857](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190081857) a exécuté le premier test repository ; le run [45190512565](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190512565) a passé le test renforcé de concurrence et révocation. La suite du second run rapporte 12 tests réussis, aucun échec et aucun ignoré. La correction sérialise les écritures par conversation et protège l'appartenance pendant la transaction ; une clé identique avec contenu différent est refusée.
 - **Limite :** ces tests portent sur le repository directement, pas sur les routes HTTP ou l'API assemblée ; le raccordement Fastify et les parcours de redémarrage/reprise restent à réaliser. Les runs GitHub sont déclenchés par la PR et peuvent utiliser un commit de fusion temporaire ; les SHA ci-dessus sont ceux des têtes de branche communiqués par Actions.
-- **Sources :** [test CI initial](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190081857), [test CI renforcé](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190512565), [test repository](../../tests/integration/c/postgres-repository.test.ts).
+- **Sources :** [test CI initial](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190081857), [test CI renforcé](https://github.com/Zayonx-0/ChatISEN/actions/runs/45190512565), [test repository](https://github.com/Zayonx-0/ChatISEN/blob/1e0a6a3932a96b77ac84e672d902e68e78e9f9b4/tests/integration/c/postgres-repository.test.ts).
 
 
 ## E11 — Identité v1 raccordée à PostgreSQL
@@ -114,7 +114,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** migration sur base jetable, inscription et profil v1, refus d'origine étrangère et d'une mutation sans CSRF, recréation de l'application et reconnexion à la même base, puis déconnexion et refus de l'ancienne session.
 - **Observé :** le test ciblé passe en PostgreSQL local puis en CI PostgreSQL 17 ; le run CI compte 13 tests réussis, aucun ignoré. L'API enregistre et recherche l'empreinte de session en base et le profil reste accessible après recréation de l'application avec un nouveau pool.
 - **Limite :** il s'agit d'injections HTTP, pas d'un redémarrage complet de conteneur ou d'un navigateur. Les anciennes routes `/api` et les conversations restent en mémoire, le WebSocket n'utilise pas encore les sessions PostgreSQL, et limitation de tentatives, profil modifiable et parcours complet restent ouverts. Ce résultat n'établit pas la réception F01/S01.
-- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/3007b999a4544b82516d21f8eab387fb6288d2fb), [extrait CI](preuves/45191807962/extrait.txt), [test](../../tests/integration/identity/postgres-identity.test.ts).
+- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/3007b999a4544b82516d21f8eab387fb6288d2fb), [extrait CI](preuves/45191807962/extrait.txt), [test](https://github.com/Zayonx-0/ChatISEN/blob/3007b999a4544b82516d21f8eab387fb6288d2fb/tests/integration/identity/postgres-identity.test.ts).
 
 
 ## E12 — Routes v1 de direct et historique PostgreSQL
@@ -124,7 +124,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** deux comptes créent simultanément le même direct, un tiers tente d'en lire les messages ; envoyer 125 messages, rejouer une commande, vérifier un conflit de contenu et lire l'historique en pages de 50. Les objets de réponse sont confrontés aux schémas du contrat.
 - **Observé :** un seul direct, accès tiers refusé, retry avec même ID et conflit 409 pour un contenu différent ; 125 IDs distincts répartis en trois pages. Le run GitHub a passé 14 tests, aucun ignoré, incluant ce parcours d'injection HTTP.
 - **Limite :** ces routes sont testées par injection HTTP : ni navigateur, ni socket v1, ni redémarrage complet, ni groupes ou rattrapage d'événements ne sont encore vérifiés. Les anciennes routes restent en mémoire.
-- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/1b631bc8ffd9ca0986144bc23c7441a7eb466129), [extrait expurgé](preuves/45193174450/extrait.txt), [test](../../tests/integration/chat/postgres-chat.test.ts).
+- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/1b631bc8ffd9ca0986144bc23c7441a7eb466129), [extrait expurgé](preuves/45193174450/extrait.txt), [test](https://github.com/Zayonx-0/ChatISEN/blob/1b631bc8ffd9ca0986144bc23c7441a7eb466129/tests/integration/chat/postgres-chat.test.ts).
 
 
 ## E13 — Rattrapage des événements et test de migration renforcé
@@ -144,7 +144,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** ouvrir la socket v1 avec origine et session contrôlées ; s'abonner à un direct, publier des messages, déconnecter puis réabonner Bob après 20 messages manqués ; tenter l'accès tiers, l'ouverture anonyme et d'origine étrangère, puis révoquer une session et publier à nouveau.
 - **Observé :** notification et lecture dans le journal, rattrapage ordonné de 20 événements, refus d'accès et absence de nouvelle livraison après déconnexion. Le run GitHub a passé 15 tests, aucun ignoré. Le relais de notifications `LISTEN/NOTIFY` réveille le lecteur, qui dispose également d'une vérification périodique ; Nginx possède un routage d'upgrade pour `/api/v1/ws`.
 - **Limite :** les abonnements de test sont injectés dans une instance Fastify, sauf les refus d'ouverture essayés sur socket locale. Il n'y a pas encore de preuve sur deux processus API, de coupure pendant 15 secondes, de proxy HTTPS assemblé ou de parcours navigateur. Aucun résultat de média.
-- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/b5fbe967b9ee5a64e96c96fe74f699310b958d18), [test](../../tests/integration/chat/postgres-websocket.test.ts), [extrait CI](preuves/45195526535/extrait.txt).
+- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/b5fbe967b9ee5a64e96c96fe74f699310b958d18), [test](https://github.com/Zayonx-0/ChatISEN/blob/b5fbe967b9ee5a64e96c96fe74f699310b958d18/tests/integration/chat/postgres-websocket.test.ts), [extrait CI](preuves/45195526535/extrait.txt).
 
 
 ## E15 — Groupes et ordre de migration Compose
@@ -154,7 +154,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** créer deux fois le même groupe avec la même commande en concurrence, tenter un conflit de contenu, consulter la liste et le détail comme membre et comme tiers ; valider la configuration Compose.
 - **Observé :** une seule création, retry convergent, conflit 409, liste paginée, détail accessible aux membres et refus au tiers dans les tests d'injection. Une migration ajoute les clés d'idempotence des groupes. La configuration Compose attend désormais la migration après la disponibilité de PostgreSQL et avant le lancement de l'API. La CI est verte.
 - **Limite :** la configuration Compose a été validée sans démarrage complet de la pile ; changement de membres, transfert et sortie de groupe restent à réaliser et éprouver. Le parcours navigateur n'est pas couvert.
-- **Sources :** [commit groupes](https://github.com/Zayonx-0/ChatISEN/commit/39317c280f840d986cd5a5e5e3414ef20d540232), [commit Compose](https://github.com/Zayonx-0/ChatISEN/commit/b9cb431eaacfefbf637f8f8a20ee785e1873d198), [extrait CI](preuves/45196890463/extrait.txt), [test](../../tests/integration/chat/postgres-chat.test.ts).
+- **Sources :** [commit groupes](https://github.com/Zayonx-0/ChatISEN/commit/39317c280f840d986cd5a5e5e3414ef20d540232), [commit Compose](https://github.com/Zayonx-0/ChatISEN/commit/b9cb431eaacfefbf637f8f8a20ee785e1873d198), [extrait CI](preuves/45196890463/extrait.txt), [test](https://github.com/Zayonx-0/ChatISEN/blob/b9cb431eaacfefbf637f8f8a20ee785e1873d198/tests/integration/chat/postgres-chat.test.ts).
 
 
 ## E16 — Gestion transactionnelle des groupes
@@ -164,7 +164,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** renommer, ajouter et retirer un membre, transférer la propriété, refuser les actions d'un membre ordinaire, puis quitter et fermer le groupe lorsque le dernier propriétaire part.
 - **Observé :** tests HTTP par injection réussis ; les changements de groupe et leurs événements sont écrits transactionnellement, et un propriétaire actif est maintenu pendant le transfert. Un propriétaire ne peut pas quitter si d'autres membres restent. Le tiers retiré ne peut plus lire le détail. La CI est verte.
 - **Limite :** tests sur API et base, sans interface navigateur ni retrait pendant un appel média ; les courses entre toutes les opérations de gestion et les transferts de données restent à éprouver.
-- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/fd1f8bd46768b03c39324d4062a23928a00ea089), [test](../../tests/integration/chat/postgres-chat.test.ts), [extrait CI](preuves/45197678830/extrait.txt).
+- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/fd1f8bd46768b03c39324d4062a23928a00ea089), [test](https://github.com/Zayonx-0/ChatISEN/blob/fd1f8bd46768b03c39324d4062a23928a00ea089/tests/integration/chat/postgres-chat.test.ts), [extrait CI](preuves/45197678830/extrait.txt).
 
 
 ## E17 — Parcours navigateur réel sur PostgreSQL
@@ -195,7 +195,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 - **Protocole et attendu :** créer un appel sous verrou, rejouer la même commande, refuser tiers et absence de CSRF, émettre une admission bornée à une salle et à une session, contrôler sa signature, refuser une nouvelle admission après logout et terminer l'enregistrement. Vérifier que les routes restent désactivées sans activation explicite. Les tests sont inclus dans `node scripts/test.mjs` ; CI exécute aussi typecheck, builds, validation Compose et `pnpm test:e2e`.
 - **Observé :** le run [45206726364](https://github.com/Zayonx-0/ChatISEN/actions/runs/45206726364) réussit : **17 tests, aucun échec ni ignoré**, dont les deux nouveaux tests média, puis un scénario Chromium de messagerie réussi. Les jetons de test sont signés HS256 et limités à la salle et à cinq minutes au maximum ; les routes renvoient 503 par défaut.
 - **Limite :** le jeton est produit avec `node:crypto`, sans SDK LiveKit et sans essai contre le serveur LiveKit. La fin, le retrait ou le logout ne coupent pas une connexion déjà établie et n'invalident pas immédiatement un jeton déjà émis ; sa durée de validité peut atteindre cinq minutes. Les routes expérimentales ne doivent pas être activées en exploitation. Invitations, client navigateur, révocation média et pistes audio/vidéo restent à réaliser ; aucune réception D ou J1 ne peut être déclarée. Le retry de création renvoie 200 alors que l'OpenAPI ne documente que 201 : écart à résoudre.
-- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/c88aa7e677dedb554de574d3cd4e1c82c638fc87), [run GitHub](https://github.com/Zayonx-0/ChatISEN/actions/runs/45206726364), [extrait expurgé](preuves/45206726364/extrait.txt), [test HTTP](../../tests/integration/calls/postgres-calls.test.ts), [test signature](../../tests/security/livekit-token.test.ts).
+- **Sources :** [commit](https://github.com/Zayonx-0/ChatISEN/commit/c88aa7e677dedb554de574d3cd4e1c82c638fc87), [run GitHub](https://github.com/Zayonx-0/ChatISEN/actions/runs/45206726364), [extrait expurgé](preuves/45206726364/extrait.txt), [test HTTP](https://github.com/Zayonx-0/ChatISEN/blob/c88aa7e677dedb554de574d3cd4e1c82c638fc87/tests/integration/calls/postgres-calls.test.ts), [test signature](../../tests/security/livekit-token.test.ts).
 
 
 ## E20 — Messagerie locale et parcours des deux interfaces
@@ -252,7 +252,7 @@ Le même workflow a été rejoué après le commit documentaire `304c2cdfdb52c5d
 
 ## E25 — Reconstruction depuis les diagrammes
 
-Le 25 novembre 2026, les vues ont été recalées sur le code `bf1cd6029de69598c9d0c035b5abeb6dedc06fbd`. Une copie vierge extraite de ce SHA a installé les 233 paquets du verrou depuis le cache local. Le contrôle de types, les deux builds et huit tests ciblés de contrat et de signature ont réussi. Les deux builds retrouvent le serveur compilé et les ressources React attendues. [Reconstruction du snapshot](../architecture/README.md#reconstruire-le-snapshot) · [Extrait des contrôles](preuves/architecture-bf1cd60/extrait.txt)
+Le 25 novembre 2026, les vues ont été recalées sur le code `bf1cd6029de69598c9d0c035b5abeb6dedc06fbd`. Une copie vierge extraite de ce SHA a installé les 233 paquets du verrou depuis le cache local. Le contrôle de types, les deux builds et huit tests ciblés de contrat et de signature ont réussi. Les deux builds retrouvent le serveur compilé et les ressources React attendues. [Reconstruction du snapshot](https://github.com/Zayonx-0/ChatISEN/blob/e5eead13304f91ea7e6e7e6ff5d8f7143e1569ca/docs/architecture/README.md#reconstruire-le-snapshot) · [Extrait des contrôles](preuves/architecture-bf1cd60/extrait.txt)
 
 Les 22 vues sont présentes dans l’export du workspace Structurizr et dans le lecteur hors ligne. Le contrôle du SVG retrouve les 103 colonnes des 14 tables. Les planches HTTP correspondent aux 21 handlers v1, et les huit exemples de messages et de trames passent les schémas du dépôt. Une seconde génération donne les mêmes SHA-256 pour les 22 SVG et les données du lecteur. [Workspace](../architecture/workspace.dsl) · [Générateur](../architecture/render.py) · [Ouvrir le lecteur](../architecture/index.html#07-profils)
 
@@ -316,6 +316,87 @@ Entre 13 h 43 et 13 h 46 UTC, le DNS A du domaine a rendu l’IPv4 externe de la
 
 ## Inventaire console et vérification DNS · 25 novembre 2026
 
-Le relevé de console transmis par l’équipe vers 13 h 47 UTC compte une seule VM et un seul disque attaché, de type pd-balanced. Il recense huit règles VPC IPv4 ciblant son interface et deux snapshots planifiés en multi-région `eu`. La consultation des associations de politiques héritées a échoué faute du droit `compute.organizations.listAssociations`. Le tableau de l’inventaire conserve les noms, sources, cibles, priorités et limites du relevé. [Inventaire consolidé](../architecture/infrastructure-gcp.md#règles-vpc-visibles-sur-nic0)
+Le relevé de console transmis par l’équipe vers 13 h 47 UTC compte une seule VM et un seul disque attaché, de type pd-balanced. Il recense huit règles VPC IPv4 ciblant son interface et deux snapshots planifiés en multi-région `eu`. La consultation des associations de politiques héritées a échoué faute du droit `compute.organizations.listAssociations`. Le tableau de l’inventaire conserve les noms, sources, cibles, priorités et limites du relevé. [Inventaire consolidé](https://github.com/Zayonx-0/ChatISEN/blob/e5eead13304f91ea7e6e7e6ff5d8f7143e1569ca/docs/architecture/infrastructure-gcp.md#règles-vpc-visibles-sur-nic0)
 
-Depuis le poste externe à 14 h 03 UTC, `dig +noall +answer ia-pple.isen.fedyna.fr A` a donné `900 IN A 35.214.178.128` ; les requêtes AAAA et CNAME n’ont retourné aucune réponse dans la section ANSWER. La sonde HTTPS a retourné `HTTP 200, remote_ip=35.214.178.128, ssl_verify_result=0, persistence=json-demo`. Cette IPv4 correspond à la réservation régionale Standard attachée à nic0. Les ports d’écoute et le SHA identifiés précédemment par SSH complètent cette mesure. [Entrée et placement](../architecture/infrastructure-gcp.md#placement-et-points-dentrée)
+Depuis le poste externe à 14 h 03 UTC, `dig +noall +answer ia-pple.isen.fedyna.fr A` a donné `900 IN A 35.214.178.128` ; les requêtes AAAA et CNAME n’ont retourné aucune réponse dans la section ANSWER. La sonde HTTPS a retourné `HTTP 200, remote_ip=35.214.178.128, ssl_verify_result=0, persistence=json-demo`. Cette IPv4 correspond à la réservation régionale Standard attachée à nic0. Les ports d’écoute et le SHA identifiés précédemment par SSH complètent cette mesure. [Entrée et placement](https://github.com/Zayonx-0/ChatISEN/blob/e5eead13304f91ea7e6e7e6ff5d8f7143e1569ca/docs/architecture/infrastructure-gcp.md#placement-et-points-dentrée)
+
+## E31 — Mise en place et bascule de la cible
+
+- **Date UTC :** 2026-11-26 au 2026-11-27, bascule le 27 à 00 h 20. **Lot / IDs :** infrastructure et transfert de la démo.
+- **SHA / environnement :** `af526a4`, référence de code pour la préparation (PR 26). Cible Google Cloud et site HTTPS. SHA exact de la bascule à vérifier.
+- **Protocole et attendu :** préparer les ressources avec Terraform, importer les comptes, conversations et messages, réaffecter l’adresse réservée et vérifier la reprise du service. Essayer aussi l’arrêt d’une VM applicative, l’ouverture d’une salle après arrêt du premier SFU et une restauration SQL isolée.
+- **Observé :** 112 ressources suivies, dont six VM, avec PostgreSQL 17 en haute disponibilité, Redis, un load balancer régional et Cloud Storage. Le DNS de l’école reste inchangé. Coupure d’environ 1 min 30 à la bascule. 13 comptes, 10 conversations et 150 messages sont importés. L’arrêt d’une VM applicative donne 4 échecs sur 295 requêtes et la VM est recréée en 7 minutes. Une nouvelle conférence s’établit sur le second SFU après arrêt du premier. La restauration à un instant donné sur une copie donne 14 contrôles de contenu identiques sur 14.
+- **Limite :** essais ponctuels. La conférence est ouverte après l’arrêt. La reprise d’une salle active, le RPO et le RTO restent à vérifier.
+- **Sources :** [relevé des 26 et 27 novembre](../etudes/recette-cible.md#26-et-27-novembre-2026-avant-et-autour-de-la-mise-en-service) et [inventaire GCP](../architecture/infrastructure-gcp.md).
+
+## E32 — Premiers parcours sur la cible
+
+- **Date UTC :** 2026-11-27. **Lot / IDs :** recette de mise en service.
+- **SHA / environnement :** cible HTTPS après bascule. SHA exact des essais à vérifier.
+- **Protocole et attendu :** exercer l’identité, la messagerie et les refus d’accès, vérifier la réception des pistes en direct puis par le relais, transférer un fichier et recevoir un vrai Web Push. Relever les cibles et règles de supervision.
+- **Observé :** 16 contrôles d’API réussis. Une écriture sans jeton CSRF, une session révoquée et la lecture d’une conversation par un tiers sont refusées. Un message est livré à six connexions WebSocket derrière le load balancer et son renvoi ne produit pas de doublon. L’audio et la vidéo arrivent en direct et par coturn. La conférence à trois, les transferts de fichiers avec les refus attendus et le Web Push réel réussissent. Onze cibles Prometheus sur onze répondent et quatre règles d’alerte sont chargées.
+- **Limite :** comptes de test, appel à deux sur un même poste avec périphériques simulés, trois participants pour la conférence et un seul navigateur pour le Web Push. Réception d’une alerte réelle à vérifier.
+- **Sources :** [relevé du 27 novembre](../etudes/recette-cible.md#27-novembre-2026-après-la-livraison-de-12-h-32-heure-de-paris).
+
+## E33 — Contrats, fiabilité et contrôles CI
+
+- **Date UTC :** 2026-11-27. **Lot / IDs :** PR 27 à 31.
+- **SHA / environnement :** fusions `90a190d`, `339d874`, `16dbea6`, `2895ecd` et `0afc230`. Dépôt et CI GitHub.
+- **Protocole et attendu :** recouper les changements fusionnés avec les contrats, les contrôles CI et les scripts d’étude versionnés.
+- **Observé :** documentation de la bascule, corrections de fiabilité, outils d’étude, contrats et supervision, contrôles de sécurité en CI et images allégées. Le porteur du projet a retiré l’option `--ignore-unfixable` de `pnpm audit`, qui rendait le résultat toujours vert, et ajouté un test de garde. Après le blocage d’une publication par une image non vérifiée sur la PR, il a ajouté l’analyse Trivy des images aux contrôles de chaque PR. La publication analyse toujours ses propres images.
+- **Limite :** les outils d’étude sont présents. Les campagnes de charge, de réseau dégradé, ZAP, de qualité des données et d’analyse IA ont été reportées.
+- **Sources :** [workflow CI](../../.github/workflows/r01.yml), [workflow de publication](../../.github/workflows/images.yml), [test de garde](../../tests/ops/ci-gardes.test.mjs) et [études](../etudes/README.md).
+
+## E34 — Première livraison approuvée
+
+- **Date UTC :** 2026-11-27 au 2026-11-28, première livraison réussie le 28. **Lot / IDs :** PR 32, T17 à T20.
+- **SHA / environnement :** `2dbea8a` (fusion de la PR 32), puis `f259725` (attente corrigée). GitHub Actions et cible Google Cloud.
+- **Protocole et attendu :** attendre l’approbation humaine, appliquer les migrations en TLS `verify-ca` par job Cloud Run, mettre à jour APP-A puis APP-B, vérifier les digests actifs et sonder la disponibilité.
+- **Observé :** livraison réussie en 9 minutes pour le job. Le système utilise des identités fédérées séparées sans clé stockée, le rôle SQL applicatif `chatisen_api`, un bucket de journaux régional à 30 jours et un cycle de vie pour les fichiers. 14 réponses 503 sur 166 sondes, soit une coupure d’environ 45 s au passage d’APP-A à APP-B. Le script ajoute une attente de 90 s de santé stable qui intègre la santé vue par le load balancer. Un même identifiant de requête relie une ligne Nginx et une ligne API sur une VM.
+- **Limite :** la correction est d’abord testée avec une doublure, puis observée lors des livraisons suivantes (E35 et E37). Retour arrière et recherche dans le bucket régional à vérifier.
+- **Sources :** [relevé de la première livraison](../etudes/recette-cible.md#28-novembre-2026-première-livraison-approuvée-zone-par-zone), [script de livraison](../../infra/gcp/cd/deploy.sh) et [dossier, §12](../architecture/dossier-architecture.md#12-cicd).
+
+## E35 — Mise en service de la console
+
+- **Date UTC :** 2026-11-28. **Lot / IDs :** PR 33, console du webmaster, T23 à T26, et incident de livraison.
+- **SHA / environnement :** `e5eead1` (fusion de la PR 33), `b29bc6c` (correction du script d’identités). Cible Google Cloud.
+- **Protocole et attendu :** livrer la console avec la migration 007, surveiller la disponibilité, vérifier les digests et tester les refus d’accès. Vérifier la configuration du redémarrage borné aux six VM.
+- **Observé :** un essai s’arrête faute de lecture du registre par le compte de déploiement, avant modification des VM ou de la base. Le script des identités rétablit la lecture. La livraison suivante réussit. La surveillance Google relève 498 contrôles depuis six régions sans échec, et le load balancer ne compte aucune réponse 5xx. Les six routes d’administration essayées répondent 401 aux appels anonymes et 403 au compte ordinaire.
+- **Limite :** surveillance périodique avec faible trafic. Tableau de bord, sauvegardes et audit font partie de la console livrée. Le parcours complet avec un compte administrateur et un redémarrage demandé depuis la console restent à vérifier.
+- **Sources :** [relevé de la console](../etudes/recette-cible.md#28-novembre-2026-console-du-webmaster-et-correction-de-la-coupure), [migration 007](../../db/migrations/007_operations.sql) et [dossier, §15](../architecture/dossier-architecture.md#15-lot-d--console-du-webmaster).
+
+## E36 — Dossier et vues de la cible
+
+- **Date UTC :** 2026-11-28, puis comparaison en ligne le 30. **Lot / IDs :** PR 34, architecture.
+- **SHA / environnement :** `4973a3a` (fusion de la PR 34). Lecteur versionné et page `/architecture/`.
+- **Protocole et attendu :** actualiser les schémas et le dossier, puis comparer les fichiers de la page servie à ceux de `main`.
+- **Observé :** 28 schémas régénérés avec PlantUML 1.2026.10 et Structurizr CLI. Le lecteur présente 34 vues. Après livraison, les 36 fichiers comparés sont identiques à ceux de `main`.
+- **Limite :** la comparaison porte sur les fichiers servis. Leur conformité au système exploité a fait l’objet de l’audit E38.
+- **Sources :** [guide des vues](../architecture/README.md), [lecteur public](https://ia-pple.isen.fedyna.fr/architecture/) et [relevé du 30 novembre](../etudes/recette-cible.md#30-novembre-2026-livraison-de-la-pr-34-et-essais-en-direct).
+
+## E37 — Livraison du 30 novembre et essais en ligne
+
+- **Date UTC :** 2026-11-30, de 14 h 28 à 14 h 40 pour la livraison, puis essais en direct. **Lot / IDs :** PR 34, livraison et recette.
+- **SHA / environnement :** `4973a3a`. GitHub Actions et site HTTPS de la cible.
+- **Protocole et attendu :** approuver la livraison, sonder la disponibilité pendant son exécution, puis rejouer les parcours média, fichiers, notifications et le contrôle de l’API et des routes d’administration.
+- **Observé :** le propriétaire n’arrivait pas à enregistrer l’approbation depuis son navigateur. Sur sa demande explicite, l’approbation a été donnée en ligne de commande pour cette seule livraison, comme l’indique le commentaire d’approbation. La livraison réussit, avec 219 mesures de disponibilité et aucun échec. Appels directs et via coturn, conférence à trois en direct et via le relais avec retrait d’un participant, envoi et téléchargement par URL signées avec les refus attendus, et Web Push réel réussis. Les six routes d’administration essayées répondent 401 ou 403 selon la session. Les 16 contrôles d’API réussissent, avec 77 refus sur 120 tentatives de connexion, 13 comptes visibles et aucune erreur d’API relevée.
+- **Limite :** mesures bornées à la fenêtre de livraison. Ni retour arrière, ni deux réseaux distincts, ni conférence à quatre, ni reprise d’une salle active, ni parcours complet de la console avec un administrateur n’ont été essayés.
+- **Sources :** [relevé du 30 novembre](../etudes/recette-cible.md#30-novembre-2026-livraison-de-la-pr-34-et-essais-en-direct) et [PR 34](https://github.com/Zayonx-0/ChatISEN/pull/34).
+
+## E38 — Audit de conformité et corrections
+
+- **Date UTC :** 2026-12-01 et 2026-12-02. **Lot / IDs :** audit de conformité et PR 35.
+- **SHA / environnement :** copie de `main` et relevé de production sans secret pour l’audit. `055233d` est le SHA de `main` après la PR 35 et identifie les corrections versionnées.
+- **Protocole et attendu :** quatre auditeurs indépendants comparent en lecture seule l’architecture annoncée et la production. L’équipe complète l’audit avec le plan Terraform, les digests, les migrations appliquées et les contrôles réseau et SQL, puis corrige les écarts confirmés.
+- **Observé :** aucun auditeur ne conclut à une correspondance à 100 %. Tous distinguent les faits prouvés, le code seul, les écarts, les points non prouvables et les travaux annoncés comme non faits. Le plan Terraform est sans changement sur 112 ressources. Les digests en place correspondent au commit contrôlé et les migrations 001 à 007 sont appliquées. Les ports internes essayés sont inaccessibles depuis Internet. Cloud SQL refuse une connexion en clair et accepte TLS 1.3. L’alerte soulevée sur ce point pendant l’audit était un faux positif. La protection de `main` est mise en place et versionnée. Le filtre de journaux est étendu aux règles du domaine et appliqué le 2 décembre. Le plan qui suit ne montre aucun écart.
+- **Limite :** vérifications bornées au relevé, aux configurations et aux accès essayés. Recherche dans le bucket régional et réception d’une alerte réelle à vérifier.
+- **Sources :** [relevé du 1er et du 2 décembre](../etudes/recette-cible.md#1er-et-2-décembre-2026-audit-de-conformité-et-corrections), [filtre Terraform](../../infra/gcp/monitoring.tf) et [configuration de `main`](../../infra/github/proteger-main.sh).
+
+## E39 — Essai de passage en dépôt privé
+
+- **Date UTC :** 2026-12-02. **Lot / IDs :** visibilité du dépôt et contrôles GitHub.
+- **SHA / environnement :** `055233d` pour le script de vérification. Paramètres GitHub du dépôt pour l’essai en privé.
+- **Protocole et attendu :** essayer le passage en privé et vérifier si l’approbation de livraison et la protection de `main` restent effectives.
+- **Observé :** avec GitHub Free, les deux protections cessent de s’appliquer pendant l’essai en privé. Le dépôt revient à la visibilité publique et le passage en privé est différé jusqu’à l’activation de GitHub Pro via l’offre étudiante, avec un délai annoncé de 72 h. La protection mise en place impose une pull request et deux contrôles CI, y compris aux administrateurs, et interdit le force-push et la suppression. Aucune revue de tiers n’est exigée. Le script propose le mode `--verifier`.
+- **Limite :** activation de GitHub Pro et maintien des protections en privé à vérifier. Le script porte sur `main`. L’approbation relève de l’environnement `cible`.
+- **Sources :** [relevé du 2 décembre](../etudes/recette-cible.md#1er-et-2-décembre-2026-audit-de-conformité-et-corrections) et [procédure de vérification](../../infra/github/README.md).
