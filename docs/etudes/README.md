@@ -1,5 +1,7 @@
 # Études ChatISEN
 
+Les observations faites sur la cible sont dans le [relevé des vérifications en ligne](recette-cible.md). Le [rapport technique](../report/rapport-technique.md) les replace dans l’état du service au 2 décembre 2026.
+
 Exécuter depuis la racine du dépôt. Conserver les sorties brutes et les manifestes dans un répertoire privé hors du dépôt. Les gabarits [charge et ressources](charge-ressources.md), [sécurité](securite.md) et [qualité, données et IA](qualite-donnees-ia.md) sont à renseigner après les essais. Les zones à mesurer portent la mention « non mesuré ».
 
 | Investigation | Ancrage dans le dossier d’architecture |

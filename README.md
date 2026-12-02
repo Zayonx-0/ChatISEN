@@ -1,38 +1,32 @@
 # ChatISEN
 
-ChatISEN est un projet académique de communication temps réel en cours de révision. Le socle J1 n’est pas encore reçu : la messagerie du profil cible utilise PostgreSQL, mais les appels audio/vidéo réels et la recette complète restent à démontrer. Voir [le bilan R01](docs/report/r01.md).
+ChatISEN est un projet académique de messagerie et d’appels audio et vidéo. La cible est en service sur Google Cloud depuis le 27 novembre 2026. Deux VM applicatives servent React et Fastify avec PostgreSQL 17 en haute disponibilité. Les appels à deux utilisent WebRTC avec coturn en relais. Deux serveurs LiveKit assurent les conférences. La démo à une VM et données JSON est archivée sur `standalone` et son application est arrêtée. [Site du jury](https://ia-pple.isen.fedyna.fr/) · [Inventaire de la cible](docs/architecture/infrastructure-gcp.md)
 
-Les diagrammes de reconstruction relient chaque profil aux écrans, aux contrats, aux données et aux tests attendus. [Ouvrir la visionneuse locale](docs/architecture/index.html#01-contexte) · [Consulter les diagrammes sur GitHub](docs/architecture/README.md)
+## Documentation du jury
 
-Le site du jury et le banc de recette correspondent à deux modes d’exécution. [Inventaire de la VM GCP et des flux](docs/architecture/infrastructure-gcp.md)
+- Le [rapport technique](docs/report/rapport-technique.md) décrit le service au 2 décembre 2026, son exploitation et les limites des vérifications.
+- Le [relevé des vérifications en ligne](docs/etudes/recette-cible.md) donne les résultats par date et la portée de chaque essai. Le [journal des preuves](docs/report/journal-des-preuves.md) conserve les observations sur la cible et l’historique de la démo et de R01.
+- Le [dossier d’architecture](docs/architecture/dossier-architecture.md) décrit les choix, les composants et les écarts. Les vues sont accessibles dans le [lecteur public](https://ia-pple.isen.fedyna.fr/architecture/) et le [lecteur local](docs/architecture/index.html#05-architecture-globale).
+- Les [études](docs/etudes/README.md) décrivent les protocoles d’investigation et les mesures qui restent à faire.
 
-- **standalone** : serveur Node 24 qui sert également le site du jury sur une VM GCP. Caddy lui relaie HTTPS et le module Web Push contacte les fournisseurs des navigateurs. Il persiste les données dans `data/chatisen.json`, expose HTTP, SSE et WebSocket natif, et sert le client responsive dans `apps/web/public/`.
-- **compose** : profil cible de l’architecture, avec PostgreSQL 17, API Fastify/TypeScript, client React/Vite, LiveKit, Nginx, Prometheus et Grafana. Il se lance quand Docker et les images sont disponibles.
+## Démarrage local
 
-## Démarrage rapide
+Depuis la racine du dépôt, ces commandes démarrent le profil historique Node et JSON sur `http://localhost:3000`.
 
 ```sh
-cd Projet
 make doctor
-make seed                 # facultatif : crée Alice/Bob avec password123
 PORT=3000 make dev
-# ouvrir http://localhost:3000
 ```
 
-Créer deux comptes dans deux fenêtres privées, rechercher le handle de l’autre, créer la conversation et envoyer un message. Le serveur standalone notifie les abonnés autorisés par WebSocket. Sur `localhost`, les appels directs audio/vidéo utilisent WebRTC entre les navigateurs : les deux participants doivent autoriser le microphone et, pour la vidéo, la caméra. Les notifications apparaissent dans l'application ; utilisez « Activer les notifications » pour autoriser aussi les notifications du navigateur lorsque l'onglet est en arrière-plan. Ce mode local n'utilise ni LiveKit ni relais TURN : il ne garantit pas les appels entre réseaux différents. Pour appliquer une mise à jour du serveur, arrêtez-le avec `Ctrl+C`, relancez `PORT=3000 make dev`, puis rechargez la page. Les données locales restent dans `data/chatisen.json`.
+Créer deux comptes de test dans deux fenêtres privées, rechercher l’autre contact et lui envoyer un message. Pour un appel direct, autoriser le microphone et la caméra dans les deux fenêtres. « Activer les notifications » permet de demander l’autorisation du navigateur. Les données restent dans `data/chatisen.json`. Ce profil local utilise WebRTC pair-à-pair sans relais coturn ni conférence LiveKit.
+
+Le banc local Docker Compose réunit React, Fastify, PostgreSQL, LiveKit, Nginx et la supervision. Le [guide d’architecture](docs/architecture/README.md#banc-local) décrit ses prérequis et les contrôles associés. Le [bilan R01](docs/report/r01.md) conserve l’état historique de la réception J1.
 
 ```sh
-make verify LEVEL=core    # échoue tant que les critères de recette R01 sont ouverts
-make up                   # profil Compose reproductible
+make up
 make down
 ```
 
-Les comptes de fixture sont `alice`, `bob`, `chloe`, `david` dans `fixtures/users.json`. Pour une instance publique, définir `CSRF_SECRET`, `COOKIE_SECURE=true`, un certificat TLS Nginx et les secrets LiveKit ; ne jamais publier `data/`.
-
 ## Contrats et données
 
-Les schémas HTTP/WS v1, l’OpenAPI, les exemples valides/invalides et le catalogue d’erreurs sont dans [`packages/contracts`](packages/contracts). La migration PostgreSQL est idempotente dans [`db/migrations/001_initial.sql`](db/migrations/001_initial.sql) et le runner transactionnel dans [`db/migrate.mjs`](db/migrate.mjs). Les résultats de vérification sont archivés dans `artifacts/`.
-
-## Limites connues
-
-Les migrations et les écritures métier ont été testées sur PostgreSQL, sans constituer une recette complète de la pile Compose. Le relais TURN/TLS, le média LiveKit reçu, le renouvellement ACME, la sauvegarde chiffrée restaurée sur VM et les parcours Firefox restent à jouer sur le profil Compose/VM ; chaque dépendance est listée dans [`docs/report/validation.md`](docs/report/validation.md). Le profil standalone utilise `crypto.scrypt` pour ne pas dépendre d’un téléchargement npm ; le profil API TypeScript conserve l’implémentation Argon2id prévue.
+Les contrats de référence décrivent les ressources [HTTP](docs/architecture/api/openapi.yaml) et les messages [WebSocket](docs/architecture/api/asyncapi.yaml). Le [runner de migrations PostgreSQL](db/migrate.mjs) applique les migrations versionnées. Le [runbook GCP](infra/gcp/README.md) couvre la construction de la cible, la livraison et la reprise.
