@@ -20,6 +20,8 @@ La cible sert `ia-pple.isen.fedyna.fr` depuis le 27 novembre 2026, dans `europe-
 
 [Terraform réseau et pare-feu](../../infra/gcp/firewall.tf) · [VM et conteneurs](../../infra/gcp/vm/) · [Services de données](../../infra/gcp/data.tf)
 
+Le filtre de journaux du load balancer couvre `chatisen-http`, `chatisen-https`, `chatisen-public-http` et `chatisen-public-https`. [Filtres Terraform](../../infra/gcp/monitoring.tf)
+
 ## Flux et règles
 
 - **Entrée T01 à T06, FW1.** Le DNS de l’école désigne l’IPv4 régionale. Le LB redirige le TCP 80, termine HTTPS/WSS sur 443 et rétablit TLS vers Nginx 8443. FW1 autorise le sous-réseau des proxys et les deux plages de sondes GCP. Nginx valide la session avec Fastify, sur Docker, et traite les requêtes REST et WebSocket.
@@ -30,6 +32,8 @@ La cible sert `ia-pple.isen.fedyna.fr` depuis le 27 novembre 2026, dans `europe-
 [Matrice FW1 à FW7 et flux T01 à T26](dossier-architecture.md#pare-feu-de-la-cible)
 
 ## Livraison et reprise
+
+La configuration versionnée de `main` exige une pull request et deux contrôles CI réussis avant la fusion. La revue par un tiers reste facultative, car l’équipe fusionne ses propres pull requests. L’approbation humaine intervient dans l’environnement de livraison `cible`. [Protection de main](../../infra/github/README.md)
 
 1. Une CI verte sur le SHA exact de `main` autorise la publication via `cible-images` et `sa-images`. Le job `cible` attend l’approbation et utilise `sa-deploy`. Les deux identités sont fédérées par OIDC.
 2. Le Cloud Run Job applique les migrations en TLS `verify-ca` sur l’IP privée de Cloud SQL, avant tout redémarrage. Le code de deux versions peut cohabiter. Toute migration doit rester additive et rétrocompatible.

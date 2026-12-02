@@ -70,7 +70,7 @@ resource "google_monitoring_alert_policy" "public_down" {
 
 locals {
   target_vm_logs = "resource.type=\"gce_instance\" AND (log_id(\"chatisen_containers\") OR (log_id(\"syslog\") AND labels.\"compute.googleapis.com/resource_name\"=~\"^chatisen-(app-.+|ops|turn|sfu-[12])$\"))"
-  target_lb_logs = "resource.type=\"http_external_regional_lb_rule\" AND resource.labels.forwarding_rule_name=~\"^chatisen-(http|https)$\""
+  target_lb_logs = "resource.type=\"http_external_regional_lb_rule\" AND resource.labels.forwarding_rule_name=~\"^chatisen-(public-)?(http|https)$\""
 }
 
 resource "google_logging_project_bucket_config" "target" {
