@@ -30,7 +30,10 @@ test('CI : chaque pull request construit et analyse les images avant la fusion',
   assert.match(ci, /docker build --pull --file apps\/api\/Dockerfile/);
   assert.match(ci, /docker build --pull --file infra\/gcp\/edge\/Dockerfile/);
   assert.equal(ci.match(/bash infra\/gcp\/cd\/scan\.sh/g)?.length, 2);
-  assert.match(readFileSync('infra/gcp/cd/publish.sh', 'utf8'), /scan\.sh" "\$tag"; fi\nif \[\[ \$built == 1 \]\]; then docker push/);
+});
+
+test('CD : le workflow active l’analyse des images à publier', () => {
+  assert.match(workflows[1], /CHATISEN_SCAN_IMAGES: '1'[\s\S]*bash infra\/gcp\/cd\/publish\.sh/);
 });
 
 test('CD : le déploiement garde la lecture du registre quand son écriture est retirée', () => {
