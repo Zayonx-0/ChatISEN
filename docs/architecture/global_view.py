@@ -263,15 +263,15 @@ def media_subnet():
         ], symbol="sfu", kind="media", step=19, style="micro"))
     out += [rect(1860, 1000, 210, 258, "#fbefe6", "#c9936b", 12, width=1.5),
             text(1872, 1022, "OPS 10.40.30.0/24", "section"),
-            card(1868, 1034, 194, 186, "Supervision", [
-                "Prometheus + Grafana",
-                "T17 · métriques des",
-                "VM toutes les 15 s",
-                "T24 · Prometheus privé",
-                "Grafana via IAP seul",
-                "ACME web : TCP 8080",
+            card(1868, 1034, 194, 186, "VM supervision", [
+                "chatisen-ops · zone a",
+                "Prometheus : relève les",
+                "6 VM toutes les 15 s (T17)",
+                "Prometheus privé (T24)",
+                "Grafana : tableaux de bord",
+                "Ops seuls, via IAP (T16)",
                 "journaux : Ops Agent",
-            ], symbol="chart", kind="ops", who="O", step=19, style="micro")]
+        ], symbol="chart", kind="ops", who="O", step=19, style="micro")]
     return out
 
 

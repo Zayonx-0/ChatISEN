@@ -1,6 +1,6 @@
 """Deployment view only: network, machines, containers, managed services and TLS chain."""
 
-from svgkit import arrow, card, flow, logo, markers, rect, stylesheet, text
+from svgkit import arrow, card, flow, icon, logo, markers, rect, stylesheet, text
 
 WIDTH, HEIGHT = 2200, 1488
 
@@ -72,6 +72,25 @@ def app_vm(x, letter, zone):
     return out
 
 
+def ops_vm(x, y):
+    """The monitoring VM, drawn like the app VMs: what it is, what runs on it, who looks at it."""
+    def part(top, kind_icon, title, first, second):
+        return [rect(x + 10, top, 287, 72, "#ffffff", "#c3d0e0", 8),
+                icon(kind_icon, x + 18, top + 7, "#a8470c", 22),
+                text(x + 48, top + 24, title, "card"),
+                text(x + 18, top + 45, first, "micro"),
+                text(x + 18, top + 61, second, "micro")]
+    return [rect(x, y, 307, 226, "#ffffff", "#c9936b", 10, width=1.5),
+            logo("debian", x + 10, y + 7, 22),
+            text(x + 40, y + 24, "VM supervision · chatisen-ops", "card"),
+            text(x + 12, y + 45, "zone a · Debian 13 · sans IP publique", "micro"),
+            text(x + 12, y + 61, "Rôle : surveiller les autres VM, prévenir les Ops", "micro"),
+            *part(y + 70, "chart", "Prometheus · :9090 privé",
+                  "relève les 6 VM toutes les 15 s (T17)", "API, coturn, LiveKit, VM · règles d’alerte"),
+            *part(y + 148, "terminal", "Grafana · :3000 via IAP seul",
+                  "tableaux de bord pour les Ops (T16)", "aucun accès public · mot de passe en secret")]
+
+
 def vpc():
     out = [rect(690, 170, 1030, 975, "#e4e9fb", "#7b8fd6", 16, width=1.8),
            text(708, 198, "VPC chatisen-cible · europe-west4 · entrée refusée par défaut", "zone"),
@@ -96,15 +115,7 @@ def vpc():
         ], symbol="sfu", kind="media", step=21, style="micro"))
     out += [rect(1370, 700, 335, 282, "#fbefe6", "#c9936b", 12),
             text(1384, 724, "SOUS-RÉSEAU OPS 10.40.30.0/24", "section"),
-            card(1384, 740, 307, 226, "VM supervision", [
-                "Docker Compose",
-                "Prometheus : collecte les VM",
-                "  toutes les 15 s",
-                "TCP 9090 privé (FW7)",
-                "Grafana :3000, via IAP seul",
-                "node-exporter local",
-                "ACME du site : TCP 8080 privé",
-            ], symbol="chart", kind="ops", step=21, style="micro"),
+            *ops_vm(1384, 740),
             card(720, 1010, 300, 108, "Cloud NAT", [
                 "sortie Internet des VM sans IP", "publique : Web Push, mises à jour",
             ], symbol="nat", kind="ops", step=21, style="micro"),
