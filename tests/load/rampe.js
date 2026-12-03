@@ -16,7 +16,7 @@ const deliveryTimeoutMs = 12000;
 const loadHttpTimeout = Math.max(10000, Math.ceil(config.restAbortMs) + 1000) + 'ms';
 
 export const options = {
-  ...rampOptions(config, readVerdictThresholds(__ENV)), redirects: 0,
+  ...rampOptions(config, readVerdictThresholds(__ENV)), maxRedirects: 0,
   setupTimeout: setupTimeout + 's', teardownTimeout: teardownTimeout + 's',
   systemTags: ['status', 'method', 'scenario', 'expected_response', 'error_code'],
 };
