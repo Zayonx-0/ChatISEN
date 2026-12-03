@@ -46,6 +46,25 @@ lk load-test --url "$SFU_URL" --api-key "$LIVEKIT_API_KEY" \
 
 Relever la version de `lk`, la durée, les pistes reçues et les erreurs. Vérifier les chemins média UDP 7882 et secours TCP 7881 selon FW6.
 
+## Rampe jusqu'à la rupture (production)
+
+La rampe augmente les écritures REST et les abonnements WSS pour mesurer où les VM applicatives ou PostgreSQL commencent à saturer. Elle répartit les envois entre `2 × PAIRS` comptes synthétiques `e2e_`, avec une conversation privée par paire et inversion des rôles à chaque itération. Les SFU sont hors périmètre.
+
+Cet essai déroge au §13 qui réserve les essais de charge au banc isolé. Convenir d’une fenêtre, effectuer une sauvegarde SQL préalable, suivre le service pendant l’essai et masquer ensuite les comptes `e2e_` créés. Le script tente de révoquer leurs sessions en fin de test et en cas d’échec de la préparation. Les conversations et messages restent en base. [Dossier d’architecture](../architecture/dossier-architecture.md#13-travail-dinvestigation)
+
+Depuis la racine, avec Docker, Node.js, `curl` et un certificat HTTPS de confiance, lancer pendant la fenêtre convenue.
+
+```sh
+BASE_URL=https://ia-pple.isen.fedyna.fr CONFIRMATION=oui-casser-la-prod \
+  bash tests/load/rampe-prod.sh
+```
+
+- `--dry-run` affiche la commande après les contrôles locaux. Le lancement réel exige HTTP 200 sur `/healthz`. `CHARGE_AUTORISEE_AUTRE_CIBLE=1` autorise une autre origine HTTPS. Sous macOS, `caffeinate` accompagne Docker. `K6_IMAGE` vaut `grafana/k6:latest` par défaut. Fixer un tag ou un digest pour reproduire une campagne.
+- `PAIRS=20` par défaut (maximum 150), `LOAD_STAGES=20:60,50:60,100:60` en couples VU:secondes (minimum 20 s), `MSGS_PER_VU=6` et `MSG_GAP_MS=2000` (minimum 250 ms). Après les dix premières inscriptions, le débit est limité à 18/minute. Sur 429, la reprise attend 65 s, dans la limite de trois tentatives par compte. À 150 paires, les pauses d’inscription seules prennent environ 16 minutes.
+- Après le délai d’évaluation configuré à 20 s, k6 arrête l’essai si le taux d’erreurs REST, WSS ou de livraison dépasse `ERROR_ABORT=0.05`, si le p95 livraison dépasse `DELIVERY_ABORT_MS=5000` ou si le p95 REST dépasse `REST_ABORT_MS=5000`. Ces seuils natifs s’évaluent sur le cumul du test. Les seuils de bilan par palier sont strictement inférieurs à 500 ms REST, 1 000 ms de livraison et 1 % d’erreurs par catégorie. Ils influent sur le code de sortie sans interrompre l’essai.
+- Les sorties sont privées hors dépôt. `RUN_DIR` permet de choisir le répertoire. S’il existe, il doit être privé (`700`) et dépourvu de sorties précédentes. `fenetre.txt` donne les heures UTC du lancement et de la fin de k6 avec son code de sortie. `charge.md` donne les mesures par palier à recouper avec les métriques applicatives et SQL. La trace `k6.jsonl.gz` est compressée par k6. Sans `gzip` local pour la lecture, le script conserve un JSON brut plus volumineux. Lire `rate_limited_total` dans la sortie k6 ou dans la trace, par palier. Il compte les 429 à l’envoi, qui restent inclus dans les erreurs REST. [Sortie JSON de k6](https://grafana.com/docs/k6/latest/results-output/real-time/json/)
+- Le p95 de livraison porte sur les événements reçus. Il inclut l’attente du POST synchrone avant le traitement de l’événement. Les envois sans événement et les itérations bloquées avant la fin de leurs envois alimentent le taux d’échec. Après un arrêt, vérifier la complétude du dernier palier. Un générateur unique sur une ligne internet domestique peut plafonner avant le serveur. Les comptes synthétiques, la conversation unique par paire et les compteurs d’envoi par réplica limitent la représentativité de la mesure. L’arrêt automatique peut intervenir après une dégradation visible par les vrais utilisateurs.
+
 ## Sécurité
 
 ```sh
@@ -109,9 +128,10 @@ python3 -B analysis/anomaly.py "$RUN_DIR/synthetique.csv" > "$RUN_DIR/ia-synthet
 ## Vérifications hors ligne
 
 ```sh
-node --test tests/load/synthese.test.mjs
+node --test tests/load/*.test.mjs
 python3 -B -m unittest discover -s analysis -v
 bash -n tests/load/netem.sh
+bash -n tests/load/rampe-prod.sh
 bash -n tests/security/bench/run.sh
 node scripts/check-boundaries.mjs
 COREPACK_ENABLE_NETWORK=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm typecheck

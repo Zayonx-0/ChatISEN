@@ -23,6 +23,7 @@ try {
     'tests/ops/journaux-cible.test.mjs',
     'tests/ops/protection-main.test.mjs',
     'tests/ops/turn-renewal.test.mjs',
+    'tests/load/rampe.test.mjs',
     'tests/integration/conformance.test.ts',
     'tests/integration/identity/identity.test.ts',
     'tests/integration/operations/operations.test.ts',
