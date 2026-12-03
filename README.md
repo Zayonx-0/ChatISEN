@@ -33,6 +33,10 @@ Les comptes de fixture sont `alice`, `bob`, `chloe`, `david` dans `fixtures/user
 
 Les schémas HTTP/WS v1, l’OpenAPI, les exemples valides/invalides et le catalogue d’erreurs sont dans [`packages/contracts`](packages/contracts). La migration PostgreSQL est idempotente dans [`db/migrations/001_initial.sql`](db/migrations/001_initial.sql) et le runner transactionnel dans [`db/migrate.mjs`](db/migrate.mjs). Les résultats de vérification sont archivés dans `artifacts/`.
 
+## Rampe de charge
+
+Le panneau écarte les 10 premières secondes de chaque palier du verdict et de l’arrêt d’urgence. Il évalue chaque seconde les seuils d’arrêt sur une fenêtre complète de 15 secondes après l’échauffement, avec au moins 100 échantillons pour la métrique concernée. Le verdict est indéterminé si une métrique requise manque d’échantillons. Ces réglages sont modifiables avant le lancement et conservés dans le résumé du run. [Panneau de pilotage](tests/load/panel/README.md) · [Protocole de la rampe](docs/etudes/README.md#rampe-jusquà-la-rupture-production)
+
 ## Limites connues
 
 Les migrations et les écritures métier ont été testées sur PostgreSQL, sans constituer une recette complète de la pile Compose. Le relais TURN/TLS, le média LiveKit reçu, le renouvellement ACME, la sauvegarde chiffrée restaurée sur VM et les parcours Firefox restent à jouer sur le profil Compose/VM ; chaque dépendance est listée dans [`docs/report/validation.md`](docs/report/validation.md). Le profil standalone utilise `crypto.scrypt` pour ne pas dépendre d’un téléchargement npm ; le profil API TypeScript conserve l’implémentation Argon2id prévue.

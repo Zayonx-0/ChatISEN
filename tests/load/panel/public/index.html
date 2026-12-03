@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Stress test ChatISEN</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="page masthead">
+      <h1>Stress test <span>ChatISEN</span></h1>
+      <dl class="indicators">
+        <div><dt>Site</dt><dd id="health" class="pill" data-tone="muted">En attente</dd></div>
+        <div><dt>Run</dt><dd id="status" aria-live="polite">Inactif</dd></div>
+        <div><dt>Durée</dt><dd id="elapsed" class="number">00:00</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="overview">
+      <section class="card launch" aria-labelledby="launch-title">
+        <h2 id="launch-title">Lancer</h2>
+        <p id="target" class="target">Connexion au panneau…</p>
+        <form id="launch-form">
+          <div id="settings">
+            <details open>
+              <summary>Charge</summary>
+              <div class="fields">
+                <label for="pairs" title="Chaque paire utilise deux comptes de test.">Paires de comptes
+                  <input id="pairs" name="pairs" type="number" min="5" max="150" required>
+                </label>
+                <label for="gap" title="Intervalle visé entre deux envois d’un même utilisateur virtuel.">Cadence (ms)
+                  <input id="gap" name="msgGapMs" type="number" min="250" max="9223372036854" required>
+                </label>
+                <label for="messages" title="Nombre d’envois par itération de chaque utilisateur virtuel.">Messages par VU
+                  <input id="messages" name="msgsPerVu" type="number" min="1" max="9007199254740991" required>
+                </label>
+              </div>
+              <div class="stages-field">
+                <label for="stages" title="Séparez les paliers par des virgules. Durée minimale de 20 secondes.">Paliers <span class="muted">(VU:secondes)</span></label>
+                <input id="stages" name="stages" type="text" spellcheck="false" autocomplete="off" required>
+                <div class="presets" role="group" aria-label="Préréglages de paliers">
+                  <button type="button" value="10:45,25:45,50:45,100:45">Douce</button>
+                  <button type="button" value="25:60,50:60,100:60,200:60,400:60,600:60,800:60,1000:60,1500:60">Standard</button>
+                  <button type="button" value="100:60,300:60,600:60,1000:60,1500:60,2000:60,3000:60">Violente</button>
+                </div>
+              </div>
+            </details>
+            <details open>
+              <summary>Générateur k6</summary>
+              <p id="host-capacity" class="muted field-hint"></p>
+              <p id="host-warning" class="field-hint" data-tone="warn" role="status" hidden></p>
+              <div class="fields">
+                <label for="cpus" title="Limite de CPU du conteneur k6, par pas de 0,5.">vCPU alloués à k6
+                  <input id="cpus" name="cpus" type="number" min="0.5" step="0.5" aria-describedby="host-capacity host-warning" required>
+                </label>
+                <label for="memory" title="Limite de mémoire du conteneur k6, en Go (1 Go = 1 024 Mio).">RAM allouée à k6 (Go)
+                  <input id="memory" name="memoryGb" type="number" min="1" aria-describedby="host-capacity host-warning" required>
+                </label>
+                <label class="wide-field" for="image" title="Image officielle grafana/k6, avec étiquette ou condensat SHA-256 facultatif.">Image k6
+                  <input id="image" name="image" type="text" spellcheck="false" autocomplete="off" required>
+                </label>
+              </div>
+            </details>
+            <details>
+              <summary>Seuils et arrêt d'urgence</summary>
+              <fieldset>
+                <legend>Verdict par palier</legend>
+                <div class="fields">
+                  <label for="verdict-rest" title="À partir de ce p95 REST, le palier est franchi.">p95 REST (ms)
+                    <input id="verdict-rest" name="verdictRestMs" type="number" min="5e-324" max="9007199254740991" step="any" required>
+                  </label>
+                  <label for="verdict-delivery" title="À partir de ce p95 de livraison, le palier est franchi.">p95 livraison (ms)
+                    <input id="verdict-delivery" name="verdictDeliveryMs" type="number" min="5e-324" max="9007199254740991" step="any" required>
+                  </label>
+                  <label for="verdict-errors" title="Seuil appliqué séparément aux erreurs REST, WSS et de livraison.">Taux d’erreurs (%)
+                    <input id="verdict-errors" name="verdictErrorPct" type="number" min="0" max="100" step="any" required>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Arrêt d’urgence du panneau</legend>
+                <div class="fields">
+                  <label for="abort-rest" title="Au-delà de ce p95 REST sur la fenêtre, le panneau demande l’arrêt.">p95 REST (ms)
+                    <input id="abort-rest" name="restAbortMs" type="number" min="5e-324" max="9223372035854" step="any" required>
+                  </label>
+                  <label for="abort-delivery" title="Au-delà de ce p95 de livraison sur la fenêtre, le panneau demande l’arrêt.">p95 livraison (ms)
+                    <input id="abort-delivery" name="deliveryAbortMs" type="number" min="5e-324" max="9007199254740991" step="any" required>
+                  </label>
+                  <label for="abort-errors" title="Au-delà de ce taux sur la fenêtre pour REST, WSS ou la livraison, le panneau demande l’arrêt.">Taux d’erreurs (%)
+                    <input id="abort-errors" name="errorAbortPct" type="number" min="0" max="100" step="any" required>
+                  </label>
+                  <label for="warmup" title="Durée au début de chaque palier exclue de l’arrêt d’urgence et du verdict. Les graphiques gardent ces mesures.">Échauffement (s)
+                    <input id="warmup" name="warmupSeconds" type="number" min="0" max="120" required>
+                  </label>
+                  <label for="abort-window" title="Durée de la fenêtre glissante d’arrêt. La première évaluation attend une fenêtre complète après l’échauffement.">Fenêtre d’arrêt (s)
+                    <input id="abort-window" name="abortWindowSeconds" type="number" min="5" max="120" required>
+                  </label>
+                  <label for="abort-min-samples" title="Minimum par métrique. Il s’applique à la fenêtre d’arrêt et au verdict sur la partie après l’échauffement.">Échantillons minimum
+                    <input id="abort-min-samples" name="abortMinSamples" type="number" min="10" max="10000" required>
+                  </label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Coupe-circuit /healthz</legend>
+                <div class="fields">
+                  <label for="health-failures" title="Un HTTP 200 remet le compteur d’échecs à zéro.">Échecs consécutifs
+                    <input id="health-failures" name="healthFailures" type="number" min="1" max="30" required>
+                  </label>
+                  <label for="health-interval" title="Temps entre deux départs de sonde pendant le run.">Intervalle de sonde (s)
+                    <input id="health-interval" name="healthIntervalSeconds" type="number" min="1" max="30" required>
+                  </label>
+                </div>
+              </fieldset>
+            </details>
+            <button type="button" id="reset-settings" disabled>Réinitialiser les valeurs par défaut</button>
+          </div>
+          <section id="active-settings" aria-label="Réglages actifs" hidden></section>
+          <label for="confirmation" id="confirmation-field" hidden>Tapez <code>oui-casser-la-prod</code> pour confirmer
+            <input id="confirmation" name="confirmation" type="text" spellcheck="false" autocomplete="off" autocapitalize="off">
+          </label>
+          <div id="preparation" class="preparation" hidden>
+            <label for="progress" id="progress-label">Inscription des comptes</label>
+            <progress id="progress" value="0" max="1"></progress>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="start" disabled>Lancer</button>
+            <button type="button" class="danger" id="stop" disabled>Arrêter</button>
+          </div>
+          <p id="feedback" class="feedback" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card kpis" aria-labelledby="kpi-title">
+        <div class="section-head">
+          <h2 id="kpi-title">Mesures en direct</h2>
+          <span id="connection" class="connection" data-tone="muted">Connexion…</span>
+        </div>
+        <dl class="tiles">
+          <div><dt>VU actifs</dt><dd id="kpi-vus">—</dd></div>
+          <div><dt>Requêtes / s</dt><dd id="kpi-requests">—</dd></div>
+          <div><dt>Messages livrés / s</dt><dd id="kpi-delivered">—</dd></div>
+          <div><dt>Livraison p95</dt><dd id="kpi-deliveryP95">—</dd></div>
+          <div><dt>REST p95</dt><dd id="kpi-restP95">—</dd></div>
+          <div><dt>Erreurs REST</dt><dd id="kpi-restErrors">—</dd></div>
+          <div><dt>Erreurs WSS</dt><dd id="kpi-wsErrors">—</dd></div>
+          <div><dt>Échecs de livraison</dt><dd id="kpi-deliveryErrors">—</dd></div>
+          <div><dt>HTTP 429 / s</dt><dd id="kpi-limited">—</dd></div>
+          <div><dt>CPU générateur</dt><dd id="kpi-cpu">—</dd></div>
+          <div><dt>Mémoire générateur</dt><dd id="kpi-memory">—</dd></div>
+          <div><dt>Latence /healthz</dt><dd id="kpi-health">—</dd></div>
+        </dl>
+        <p id="load" class="muted host-load">Charge système (1, 5, 15 min) · —</p>
+      </section>
+    </div>
+
+    <section class="charts" aria-label="Graphiques synchronisés">
+      <div class="chart-toolbar">
+        <span id="time-range" class="muted">Heure locale du navigateur</span>
+        <label for="chart-range">Fenêtre
+          <select id="chart-range">
+            <option value="600000">10 min</option>
+            <option value="300000">5 min</option>
+            <option value="120000">2 min</option>
+          </select>
+        </label>
+      </div>
+      <article class="card chart" data-chart="latency">
+        <h2 id="latency-title">Latences p95</h2>
+        <ul class="legend" aria-label="Légende">
+          <li data-color="mint">Livraison</li><li data-color="blue">REST</li><li class="dashed" data-color="threshold" id="latency-limits">Seuils</li>
+        </ul>
+        <canvas aria-labelledby="latency-title" role="img">Les latences courantes figurent dans les mesures en direct.</canvas>
+      </article>
+      <article class="card chart" data-chart="throughput">
+        <h2 id="throughput-title">Débit</h2>
+        <ul class="legend" aria-label="Légende">
+          <li data-color="blue">Requêtes / s</li><li data-color="mint">Messages / s</li><li data-color="pale">VU (axe droit)</li>
+        </ul>
+        <canvas aria-labelledby="throughput-title" role="img">Les débits courants figurent dans les mesures en direct.</canvas>
+      </article>
+      <article class="card chart" data-chart="errors">
+        <h2 id="errors-title">Erreurs et limitations</h2>
+        <ul class="legend" aria-label="Légende">
+          <li data-color="blue">REST</li><li data-color="purple">WSS</li><li data-color="rose">Livraison</li>
+          <li data-color="amber">429 / s (axe droit)</li><li class="dashed" data-color="threshold" id="error-limit">Seuil</li>
+        </ul>
+        <canvas aria-labelledby="errors-title" role="img">Les taux courants figurent dans les mesures en direct.</canvas>
+      </article>
+      <article class="card chart" data-chart="health">
+        <h2 id="health-title">Santé du site</h2>
+        <ul class="legend" aria-label="Légende">
+          <li data-color="mint">Latence /healthz</li><li data-color="rose">Sonde en échec</li><li class="dashed" data-color="threshold">500 ms</li>
+        </ul>
+        <canvas aria-labelledby="health-title" role="img">La santé actuelle figure dans le bandeau.</canvas>
+      </article>
+    </section>
+
+    <div class="results">
+      <section class="card stages" aria-labelledby="stages-title">
+        <h2 id="stages-title">Paliers</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tableau des paliers, défilement horizontal">
+          <table>
+            <thead>
+              <tr><th scope="col">Palier</th><th scope="col">VU</th><th scope="col">Prévu</th><th scope="col">REST p95</th>
+                <th scope="col">Livraison p95</th><th scope="col">Err. REST</th><th scope="col">Err. WSS</th>
+                <th scope="col">Err. livraison</th><th scope="col">Msg/s</th><th scope="col">429</th><th scope="col">Verdict</th></tr>
+            </thead>
+            <tbody id="stage-rows"><tr><td colspan="11">Aucun palier mesuré.</td></tr></tbody>
+          </table>
+        </div>
+        <dl class="verdict">
+          <div><dt>Dernier palier tenu</dt><dd id="last-held">—</dd></div>
+          <div><dt>Premier palier franchi</dt><dd id="first-crossed">—</dd></div>
+          <div><dt>Ressource la plus chargée pendant le run</dt><dd id="peak">—</dd></div>
+        </dl>
+      </section>
+      <section class="card gcp" aria-labelledby="gcp-title">
+        <h2 id="gcp-title">Ressources GCP</h2>
+        <p id="resources-info" class="muted">Mesures non reçues.</p>
+        <div id="resources"></div>
+      </section>
+    </div>
+
+    <div class="bottom">
+      <section class="card" aria-labelledby="log-title">
+        <h2 id="log-title">Journal k6</h2>
+        <pre id="journal" tabindex="0" aria-label="Dernières lignes du journal k6">En attente du run.</pre>
+      </section>
+      <section class="card" aria-labelledby="history-title">
+        <h2 id="history-title">Historique</h2>
+        <ul id="history"><li class="muted">Chargement…</li></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
