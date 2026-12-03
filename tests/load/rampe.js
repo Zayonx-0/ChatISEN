@@ -2,6 +2,7 @@ import http from 'k6/http';
 import ws from 'k6/ws';
 import { sleep } from 'k6';
 import { randomBytes } from 'k6/crypto';
+import exec from 'k6/execution';
 import { Counter, Rate, Trend } from 'k6/metrics';
 import { pairRoles, rampOptions, readRampConfig, readVerdictThresholds } from './rampe-config.mjs';
 
@@ -130,6 +131,7 @@ function recordRest(response, ok, operation) {
 }
 
 export default function ({ pairs }) {
+  exec.vu.metrics.tags.plateau_start_ms = String(exec.scenario.startTime);
   const { pairIndex, senderIndex, receiverIndex } = pairRoles(__VU, __ITER, pairs.length);
   const { sessions, conversationId, initialSeq } = pairs[pairIndex];
   const sender = sessions[senderIndex];

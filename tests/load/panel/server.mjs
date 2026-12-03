@@ -9,7 +9,7 @@ import { cpus, freemem, loadavg, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
-  createAggregate, createJsonlReader, createLineReader, defaultVerdictThresholds,
+  createAggregate, createJsonlReader, createLineReader, defaultAbortSettings, defaultVerdictThresholds,
   mostLoadedResource, seriesSeconds, summarizeStages,
 } from './aggregate.mjs';
 
@@ -32,6 +32,8 @@ const hour = 3_600_000;
 const healthWindow = seriesSeconds * 1000;
 const chunkSize = 256 * 1024;
 const gib = 1024 ** 3;
+const demoPrepSeconds = 8;
+const sustainedPrefix = 'seuil soutenu : ';
 const imagePattern = /^grafana\/k6(:[A-Za-z0-9_.-]{1,64}|@sha256:[a-f0-9]{64})?$/;
 const hash = value => createHash('sha256').update(value).digest();
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -92,6 +94,7 @@ function defaultSettings(env, capacity, ramp) {
     msgGapMs: ramp.msgGapMs, msgsPerVu: ramp.msgsPerVu,
     cpus: Number(cpu), memoryGb, image,
     errorAbortPct: ramp.errorAbort * 100, deliveryAbortMs: ramp.deliveryAbortMs, restAbortMs: ramp.restAbortMs,
+    ...defaultAbortSettings,
     verdictRestMs: defaultVerdictThresholds.restMs, verdictDeliveryMs: defaultVerdictThresholds.deliveryMs,
     verdictErrorPct: defaultVerdictThresholds.errorPct, healthFailures: 3, healthIntervalSeconds: 2,
   };
@@ -135,6 +138,12 @@ export function validateStart(body, target, readRampConfig, capacity = hostCapac
   const errorAbortPct = numeric('errorAbortPct', percentage, 'ERROR_ABORT doit être un pourcentage compris entre 0 et 100.');
   const deliveryAbortMs = numeric('deliveryAbortMs', latency, 'DELIVERY_ABORT_MS doit être un nombre positif de millisecondes.');
   const restAbortMs = numeric('restAbortMs', latency, 'REST_ABORT_MS doit être un nombre positif de millisecondes.');
+  const warmupSeconds = numeric('warmupSeconds', value => integer(value, 0, 120),
+    'L’échauffement doit être un entier de 0 à 120 secondes.');
+  const abortWindowSeconds = numeric('abortWindowSeconds', value => integer(value, 5, 120),
+    'La fenêtre d’arrêt doit être un entier de 5 à 120 secondes.');
+  const abortMinSamples = numeric('abortMinSamples', value => integer(value, 10, 10_000),
+    'Le minimum d’échantillons doit être un entier de 10 à 10 000.');
   const verdictThresholds = {
     restMs: numeric('verdictRestMs', latency, 'Le seuil de verdict REST doit être un nombre positif de millisecondes.'),
     deliveryMs: numeric('verdictDeliveryMs', latency, 'Le seuil de verdict livraison doit être un nombre positif de millisecondes.'),
@@ -148,9 +157,10 @@ export function validateStart(body, target, readRampConfig, capacity = hostCapac
   try {
     const ramp = readRampConfig({
       BASE_URL: target, PAIRS: pairs, LOAD_STAGES: body.stages, MSG_GAP_MS: msgGapMs, MSGS_PER_VU: msgsPerVu,
-      ERROR_ABORT: errorAbortPct / 100, DELIVERY_ABORT_MS: deliveryAbortMs, REST_ABORT_MS: restAbortMs,
+      ABORT_ON_THRESHOLDS: '0', ERROR_ABORT: errorAbortPct / 100, DELIVERY_ABORT_MS: deliveryAbortMs, REST_ABORT_MS: restAbortMs,
     });
-    return { ...ramp, cpus: cpu, memoryGb, image: settings.image, errorAbortPct, verdictThresholds, healthFailures, healthIntervalSeconds };
+    return { ...ramp, cpus: cpu, memoryGb, image: settings.image, errorAbortPct, warmupSeconds, abortWindowSeconds,
+      abortMinSamples, verdictThresholds, healthFailures, healthIntervalSeconds };
   } catch (error) {
     throw new HttpError(400, error.message);
   }
@@ -317,7 +327,7 @@ async function compress(file) {
   }
 }
 
-function demoLines(run, at, stageIndex) {
+function demoLines(run, at, stageIndex, stageStartedAt) {
   const i = stageIndex + 1;
   const stage = run.config.stages[stageIndex];
   const degraded = Math.max(0, i - 5);
@@ -325,7 +335,11 @@ function demoLines(run, at, stageIndex) {
   const swing = 0.8 + (Math.sin(second * 1.7) + 1) * 0.2;
   const requests = Math.round(stage.vus * 1.9 * swing);
   const deliveries = Math.max(1, Math.min(1800, Math.round(stage.vus * Math.max(0.35, 1.25 - degraded * 0.12) * swing)));
-  const tags = { plateau: 'palier_' + i, vus: String(stage.vus), duration_s: String(stage.duration) };
+  const elapsed = (at - stageStartedAt) / 1000;
+  const { warmupSeconds, deliveryAbortMs } = run.config;
+  const highDelivery = (stageIndex === 0 && elapsed >= warmupSeconds + 2) || elapsed < Math.min(3, warmupSeconds);
+  const tags = { plateau: 'palier_' + i, vus: String(stage.vus), duration_s: String(stage.duration),
+    plateau_start_ms: String(stageStartedAt) };
   const time = iso(at);
   const lines = [];
   function point(metric, value, pointTags = tags) {
@@ -341,7 +355,7 @@ function demoLines(run, at, stageIndex) {
     point('rest_ms', (48 + i * 18 + degraded * 345) * swing * spread);
     point('ws_ms', (30 + i * 6 + degraded * 40) * swing * spread);
     if (Math.floor((n + 1) * deliveries / samples) > Math.floor(n * deliveries / samples)) {
-      point('delivery_ms', (90 + i * 34 + degraded * 680) * swing * spread);
+      point('delivery_ms', highDelivery ? deliveryAbortMs * 1.24 : (90 + i * 34 + degraded * 680) * swing * spread);
     }
     point('rest_errors', Number(degraded > 0 && n % 120 < degraded * 3));
     point('ws_errors', Number(degraded > 0 && n % 120 < degraded * 2));
@@ -474,7 +488,7 @@ export async function startPanel(env = process.env) {
     activeRun.phase = 'stopping';
     log(activeRun, reason === 'circuit'
       ? 'Coupe-circuit déclenché. Échecs consécutifs de /healthz : ' + activeRun.failures + '.'
-      : 'Arrêt demandé.');
+      : reason.startsWith(sustainedPrefix) ? 'Arrêt : ' + reason.slice(sustainedPrefix.length) : 'Arrêt demandé.');
     status();
     stopContainer(activeRun);
   }
@@ -561,7 +575,7 @@ export async function startPanel(env = process.env) {
         status();
       } else if (activeRun.exit && (!state || ['exited', 'dead'].includes(state))) {
         const { code, at } = activeRun.exit;
-        const cause = code === 0 ? 'terminé' : code === 99 ? 'seuils k6' : 'k6';
+        const cause = code === 0 || code === 99 ? 'terminé' : 'k6';
         return finish(activeRun, cause, code, at);
       }
     }).catch(() => { /* Le prochain contrôle réessaiera si Docker est indisponible. */ })
@@ -595,19 +609,15 @@ export async function startPanel(env = process.env) {
         await rm(dir, { recursive: true });
         throw new HttpError(409, 'Lancement annulé. Vérifier l’état du panneau et de /healthz.');
       }
-      const aggregate = createAggregate(config.stages, startedAt, config.verdictThresholds);
+      const aggregate = createAggregate(config.stages, startedAt, config.verdictThresholds, config);
       const activeRun = {
         id, dir, trace, config, startedAt, phase: 'preparing', accounts: 0, totalAccounts: config.pairs * 2,
         active: true, failures: 0, logs: [], offset: 0, aggregate, reader: createJsonlReader(aggregate.add),
         nextDemoSecond: 0, resource: null,
       };
       if (demo) {
-        // Réserve une seconde à chaque palier, puis répartit le reste au prorata des durées.
-        const total = config.stages.reduce((sum, stage) => sum + stage.duration, 0);
-        const remaining = 169 - config.stages.length;
-        let cumulative = 0;
-        activeRun.demoBoundaries = config.stages.map((stage, index) =>
-          index + 1 + Math.round((cumulative += stage.duration) * remaining / total));
+        let cumulative = demoPrepSeconds;
+        activeRun.demoBoundaries = config.stages.map(({ duration }) => cumulative += duration);
       }
       run = activeRun;
       scheduleHealth(config.healthIntervalSeconds);
@@ -622,6 +632,7 @@ export async function startPanel(env = process.env) {
           '--mount', mount(scriptsDir, '/scripts', true), '--mount', mount(dir, '/out'),
           '-e', 'BASE_URL=' + config.origin, '-e', 'PAIRS=' + config.pairs, '-e', 'LOAD_STAGES=' + stages,
           '-e', 'MSG_GAP_MS=' + config.msgGapMs, '-e', 'MSGS_PER_VU=' + config.msgsPerVu,
+          '-e', 'ABORT_ON_THRESHOLDS=0',
           '-e', 'ERROR_ABORT=' + config.errorAbort, '-e', 'DELIVERY_ABORT_MS=' + config.deliveryAbortMs,
           '-e', 'REST_ABORT_MS=' + config.restAbortMs, '-e', 'VERDICT_REST_MS=' + verdictThresholds.restMs,
           '-e', 'VERDICT_DELIVERY_MS=' + verdictThresholds.deliveryMs, '-e', 'VERDICT_ERROR_PCT=' + verdictThresholds.errorPct,
@@ -725,40 +736,38 @@ export async function startPanel(env = process.env) {
   }
 
   async function stepDemo(activeRun, now) {
-    if (activeRun.stopAt) return finish(activeRun, 'manuel', null);
+    if (activeRun.stopAt) return finish(activeRun, activeRun.cause, null);
     const end = Math.floor((now - activeRun.startedAt) / 1000);
-    while (activeRun.nextDemoSecond <= Math.min(end, 178)) {
+    const lastSecond = activeRun.demoBoundaries.at(-1);
+    while (activeRun.nextDemoSecond <= Math.min(end, lastSecond - 1)) {
       const second = activeRun.nextDemoSecond++;
-      if (second < 8) {
+      if (second < demoPrepSeconds) {
         if (second % 2 === 1) {
-          const count = Math.ceil(activeRun.totalAccounts * (second + 1) / 8);
+          const count = Math.ceil(activeRun.totalAccounts * (second + 1) / demoPrepSeconds);
           log(activeRun, 'Comptes e2e_ inscrits : ' + count + '/' + activeRun.totalAccounts + '.');
         }
         continue;
       }
-      if (second >= 177) {
-        activeRun.phase = 'stopping';
-        continue;
-      }
-      const stage = activeRun.demoBoundaries.findIndex(boundary => second - 8 < boundary);
+      const stage = activeRun.demoBoundaries.findIndex(boundary => second < boundary);
       const at = activeRun.startedAt + second * 1000;
-      if (activeRun.aggregate.stage !== stage + 1) log(activeRun, 'Début du palier ' + (stage + 1) + '.');
-      const bytes = demoLines(activeRun, at, stage);
+      const stageStartedAt = activeRun.startedAt + (activeRun.demoBoundaries[stage - 1] ?? demoPrepSeconds) * 1000;
+      if (at === stageStartedAt) log(activeRun, 'Début du palier ' + (stage + 1) + '.');
+      const bytes = demoLines(activeRun, at, stage, stageStartedAt);
       await appendFile(activeRun.trace, bytes);
-      if (stage >= 0 && second % 5 === 0) {
+      if (second % 5 === 0) {
         const cpu = Math.min(0.98, 0.14 + stage * 0.105);
         ingest({ at, vms: { 'app-a': { cpu }, 'app-b': { cpu: cpu * 0.87 }, SFU: { cpu: 0.12 },
           coturn: { cpu: 0.06 }, ops: { cpu: 0.08 } },
         sql: { cpu: Math.min(0.99, cpu * 1.12), memory: 0.34 + cpu * 0.28, connections: 8 + stage * 11 } });
       }
     }
-    if (end >= 179) await finish(activeRun, 'terminé', 0);
+    if (end >= lastSecond) await finish(activeRun, 'terminé', 0);
   }
 
   function tail() {
     const activeRun = run;
-    if (!activeRun?.aggregate || !activeRun.active || activeRun.finishing || activeRun.reading) return;
-    activeRun.reading = readMetrics(activeRun)
+    if (!activeRun?.aggregate || !activeRun.active || activeRun.finishing) return;
+    return activeRun.reading ??= readMetrics(activeRun)
       .catch(() => {
         if (!activeRun.readWarning) log(activeRun, 'Lecture de la trace en attente.');
         activeRun.readWarning = true;
@@ -774,10 +783,17 @@ export async function startPanel(env = process.env) {
       generator.prune(now);
       resources.prune(now);
       if (latestResource?.at < now - hour) latestResource = null;
-      if (demo && run?.active && !run.finishing) await stepDemo(run, now);
+      if (demo && run?.active && !run.finishing) {
+        await stepDemo(run, now);
+        await tail();
+      }
       if (run?.aggregate && run.active && run.aggregate.stage && ['preparing', 'stage'].includes(run.phase)) {
         const last = run.aggregate.stageRows(now).at(-1);
         run.phase = !last.provisional && last.number === run.config.stages.length ? 'stopping' : 'stage';
+      }
+      if (run?.aggregate && run.active && !run.finishing && !run.stopAt && !run.exit) {
+        const reason = run.aggregate.abortReason(now);
+        if (reason) requestStop(run, sustainedPrefix + reason);
       }
       status();
       scanContainer();

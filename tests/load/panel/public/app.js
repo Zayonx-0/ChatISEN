@@ -17,6 +17,7 @@ const dateTime = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyl
 const colors = getComputedStyle(document.documentElement);
 const color = name => colors.getPropertyValue('--' + name).trim();
 const missing = '—';
+const sustainedPrefix = 'seuil soutenu : ';
 const state = {
   run: null, stages: [], logs: [], verdict: {}, now: Date.now(), clock: performance.now(),
   metrics: new Map(), health: new Map(), generator: new Map(), resources: new Map(),
@@ -77,6 +78,7 @@ function elapsed() {
 }
 
 function runLabel(run) {
+  if (run?.cause?.startsWith(sustainedPrefix)) return 'Arrêt : ' + run.cause.slice(sustainedPrefix.length);
   switch (run?.phase) {
     case 'preparing': return 'Préparation ' + run.accounts + '/' + run.totalAccounts;
     case 'stage': return 'Palier ' + run.stage + '/' + run.totalStages;
@@ -105,7 +107,8 @@ function renderControls() {
     text(byId('progress-label'), 'Comptes inscrits · ' + run.accounts + '/' + run.totalAccounts);
   }
   const status = byId('status');
-  text(status, runLabel(run), run?.phase === 'circuit' || run?.phase === 'failed' ? 'bad' : run?.phase === 'orphan' ? 'warn' : '');
+  const alert = run?.phase === 'circuit' || run?.phase === 'failed' || run?.cause?.startsWith(sustainedPrefix);
+  text(status, runLabel(run), alert ? 'bad' : run?.phase === 'orphan' ? 'warn' : '');
   status.title = run?.stopAt ? 'Arrêt demandé à ' + dateTime.format(run.stopAt) : '';
   renderHost();
   elapsed();
@@ -199,6 +202,7 @@ function renderStages() {
     const suffix = stage.provisional ? ' (provisoire)' : '';
     text(label, stage.verdict + suffix, stage.verdict === 'tenu' ? 'good' : stage.verdict === 'franchi' ? 'bad' : 'muted');
     result.append(label);
+    if (stage.warmupSeconds != null) result.append(node('small', 'échauffement exclu : ' + format(stage.warmupSeconds, ' s')));
     if (stage.causes.length) result.append(node('small', stage.causes.join(' · ')));
     row.append(result);
     return row;
@@ -264,6 +268,9 @@ function settingsList(parameters) {
     ['Arrêt · p95 REST', n(parameters.restAbortMs, ' ms')],
     ['Arrêt · p95 livraison', n(parameters.deliveryAbortMs, ' ms')],
     ['Arrêt · taux d’erreurs', n(parameters.errorAbortPct ?? (parameters.errorAbort == null ? null : parameters.errorAbort * 100), ' %')],
+    ['Échauffement', n(parameters.warmupSeconds, ' s')],
+    ['Fenêtre d’arrêt', n(parameters.abortWindowSeconds, ' s')],
+    ['Échantillons minimum par métrique', n(parameters.abortMinSamples)],
     ['Verdict · p95 REST', n(verdict.restMs, ' ms')],
     ['Verdict · p95 livraison', n(verdict.deliveryMs, ' ms')],
     ['Verdict · taux d’erreurs', n(verdict.errorPct, ' %')],
@@ -294,7 +301,9 @@ async function renderHistory() {
       const link = node('a', 'Résumé');
       link.href = '/api/runs/' + encodeURIComponent(run.id) + '/summary';
       link.setAttribute('aria-label', 'Résumé du run du ' + dateTime.format(new Date(run.startedAt)));
-      const label = dateTime.format(new Date(run.startedAt)) + ' · ' + (reasons[run.cause] ?? run.cause) + (run.demo ? ' · Démo' : '');
+      const cause = run.cause?.startsWith(sustainedPrefix) ? 'Arrêt : ' + run.cause.slice(sustainedPrefix.length)
+        : reasons[run.cause] ?? run.cause;
+      const label = dateTime.format(new Date(run.startedAt)) + ' · ' + cause + (run.demo ? ' · Démo' : '');
       entry.append(node('span', label), link);
       if (run.parameters) {
         const details = node('details');

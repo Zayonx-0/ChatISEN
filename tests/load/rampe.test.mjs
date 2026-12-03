@@ -13,7 +13,7 @@ const production = 'https://ia-pple.isen.fedyna.fr';
 test('configuration par défaut et normalisation de l’origine HTTPS', () => {
   assert.deepEqual(readRampConfig({ BASE_URL: BASE_URL.toUpperCase() + '/' }), {
     origin: BASE_URL, pairs: 20, msgGapMs: 2000, msgsPerVu: 6,
-    errorAbort: 0.05, deliveryAbortMs: 5000, restAbortMs: 5000,
+    abortOnThresholds: true, errorAbort: 0.05, deliveryAbortMs: 5000, restAbortMs: 5000,
     stages: [{ vus: 20, duration: 60 }, { vus: 50, duration: 60 }, { vus: 100, duration: 60 }],
   });
   const limits = readRampConfig({ BASE_URL: BASE_URL + ':8443', PAIRS: '150', MSG_GAP_MS: '250', LOAD_STAGES: '9999:20' });
@@ -30,6 +30,7 @@ test('rejet des paramètres hors plage', () => {
     LOAD_STAGES: ['0:20', '10000:20', '1:19', '1:20,', ''],
     MSG_GAP_MS: ['249', 'NaN'],
     MSGS_PER_VU: ['0', '1.5'],
+    ABORT_ON_THRESHOLDS: ['', '-1', '2', '0.5', 'false'],
     ERROR_ABORT: ['-0.01', '1.01', ''],
     DELIVERY_ABORT_MS: ['0', 'Infinity'],
     REST_ABORT_MS: ['-1', 'abc'],
@@ -57,6 +58,10 @@ test('paliers compatibles avec la synthèse et arrêt réservé aux seuils globa
   }
   assert.deepEqual(thresholds['rest_ms{plateau:palier_2}'], ['p(95)<500']);
   assert.deepEqual(thresholds['delivery_ms{plateau:palier_2}'], ['p(95)<1000']);
+
+  const withoutAbort = rampOptions(readRampConfig({ BASE_URL, LOAD_STAGES: '20:20,1234:30', ABORT_ON_THRESHOLDS: '0' }));
+  assert.deepEqual(withoutAbort.scenarios, scenarios);
+  assert.deepEqual(withoutAbort.thresholds, Object.fromEntries(Object.entries(thresholds).filter(([key]) => key.includes('{'))));
 });
 
 test('affectation stable des VU aux paires et inversion des rôles', () => {
@@ -90,10 +95,12 @@ test('simulation bash hors ligne, protections de cible et de sortie', () => {
     assert.equal(refusedDir.status, 1);
     assert.match(refusedDir.stderr, /hors du dépôt/);
 
-    const allowed = dryRun({ BASE_URL, CHARGE_AUTORISEE_AUTRE_CIBLE: '1', PAIRS: '4', K6_IMAGE: 'grafana/k6:1.0.0', RUN_DIR: dir });
+    const allowed = dryRun({ BASE_URL, CHARGE_AUTORISEE_AUTRE_CIBLE: '1', PAIRS: '4', ABORT_ON_THRESHOLDS: '0',
+      K6_IMAGE: 'grafana/k6:1.0.0', RUN_DIR: dir });
     assert.equal(allowed.status, 0, allowed.stderr);
     assert.match(allowed.stdout, /docker run --rm --name chatisen-rampe --ulimit nofile=1048576:1048576/);
     assert.match(allowed.stdout, /-e PAIRS=4/);
+    assert.match(allowed.stdout, /-e ABORT_ON_THRESHOLDS=0/);
     assert.match(allowed.stdout, /grafana\/k6:1\.0\.0 run --out json=\/out\/k6\.jsonl/);
     assert.match(allowed.stdout, /\/scripts\/rampe\.js/);
     const allowedProd = dryRun({ BASE_URL: production, CONFIRMATION: 'oui-casser-la-prod' });

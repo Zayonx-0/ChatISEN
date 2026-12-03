@@ -3,6 +3,7 @@ const rates = ['rest_errors', 'ws_errors', 'delivery_errors'];
 const metrics = new Set([...trends, ...rates, 'rate_limited_total', 'http_reqs', 'vus']);
 export const seriesSeconds = 600;
 export const defaultVerdictThresholds = Object.freeze({ restMs: 500, deliveryMs: 1000, errorPct: 1 });
+export const defaultAbortSettings = Object.freeze({ warmupSeconds: 10, abortWindowSeconds: 15, abortMinSamples: 100 });
 const windowSeconds = 5;
 const secondSampleCap = 1024;
 const stageSampleCap = 8192;
@@ -65,8 +66,11 @@ export function createJsonlReader(onPoint) {
     if (!Number.isFinite(at) || !Number.isFinite(value) || value < 0 ||
         (rates.includes(record.metric) && value !== 0 && value !== 1)) return;
     const stage = /^palier_([1-9]\d{0,3})$/.exec(tags?.plateau);
+    const stageStartedAt = Number(tags?.plateau_start_ms);
     onPoint({ at, metric: record.metric, value, stage: stage ? Number(stage[1]) : null,
-      vus: Number(tags?.vus), duration: Number(tags?.duration_s) });
+      vus: Number(tags?.vus), duration: Number(tags?.duration_s),
+      ...(Number.isSafeInteger(stageStartedAt) && stageStartedAt > 0 && stageStartedAt <= at ? { stageStartedAt } : {}),
+    });
   });
 }
 
@@ -98,6 +102,76 @@ function rate(bucket, metric) {
 }
 
 const formatLimit = new Intl.NumberFormat('fr-FR', { useGrouping: 'always', maximumSignificantDigits: 16 });
+const verdictMetrics = ['rest_ms', 'delivery_ms', ...rates];
+
+function createAbortWindow({ abortWindowSeconds, abortMinSamples, deliveryAbortMs = 5000, restAbortMs = 5000, errorAbortPct = 5 }) {
+  const checks = new Map([
+    ['delivery_ms', { label: 'p95 livraison', limit: deliveryAbortMs, latency: true }],
+    ['rest_ms', { label: 'p95 REST', limit: restAbortMs, latency: true }],
+    ['rest_errors', { label: 'taux d’erreurs REST', limit: errorAbortPct / 100 }],
+    ['ws_errors', { label: 'taux d’erreurs WSS', limit: errorAbortPct / 100 }],
+    ['delivery_errors', { label: 'taux d’erreurs de livraison', limit: errorAbortPct / 100 }],
+  ]);
+  const seconds = new Map();
+  let retainedFrom = 0;
+
+  function prune(from) {
+    if (from <= retainedFrom) return;
+    for (const second of seconds.keys()) {
+      if (second < from) seconds.delete(second);
+    }
+    retainedFrom = from;
+  }
+
+  return {
+    add(second, metric, value) {
+      const check = checks.get(metric);
+      if (!check || second < retainedFrom) return;
+      prune(second - abortWindowSeconds);
+      let bucket = seconds.get(second);
+      if (!bucket) seconds.set(second, bucket = {});
+      const sample = bucket[metric] ??= { count: 0, total: 0, values: [] };
+      sample.count++;
+      if (check.latency) {
+        sample.values.push(value);
+        sample.total += Number(value <= check.limit);
+      } else {
+        sample.total += value;
+      }
+    },
+    reason(end) {
+      const from = end - abortWindowSeconds;
+      if (from < 0 || from < retainedFrom) return null;
+      prune(from);
+      for (const [metric, { label, limit, latency }] of checks) {
+        const samples = [];
+        let count = 0;
+        let total = 0;
+        for (let second = from; second < end; second++) {
+          const sample = seconds.get(second)?.[metric];
+          if (!sample) continue;
+          samples.push(sample);
+          count += sample.count;
+          total += sample.total;
+        }
+        if (count < abortMinSamples) continue;
+        let value = total / count;
+        if (latency) {
+          // Si les deux rangs du p95 sont sous le seuil, aucun tri n’est nécessaire.
+          if (total > Math.ceil((count - 1) * 0.95)) continue;
+          const sorted = samples.flatMap(sample => sample.values).sort((a, b) => a - b);
+          value = quantile(sorted, 0.95);
+        }
+        if (value <= limit) continue;
+        const format = latency ? number => formatLimit.format(number) + ' ms'
+          : number => formatLimit.format(number * 100) + ' %';
+        return label + ' ' + format(value) + ' > ' + format(limit) + ' sur ' + abortWindowSeconds +
+          ' s (' + formatLimit.format(count) + ' échantillons)';
+      }
+      return null;
+    },
+  };
+}
 
 export function stageVerdict({ restP95, deliveryP95, restErrors, wsErrors, deliveryErrors },
   { restMs, deliveryMs, errorPct } = defaultVerdictThresholds) {
@@ -138,12 +212,14 @@ export function summarizeStages(rows, resource = null) {
   };
 }
 
-export function createAggregate(stages, startedAt, thresholds = defaultVerdictThresholds) {
+export function createAggregate(stages, startedAt, thresholds = defaultVerdictThresholds, settings = defaultAbortSettings) {
+  const { warmupSeconds, abortMinSamples } = settings;
   const buckets = new Map();
   const windows = new Map();
   const plateaux = stages.map((stage, index) => {
     const { vus, duration } = stage;
-    return { number: index + 1, vus, duration, from: null, to: null, stats: {}, calculated: null };
+    return { number: index + 1, vus, duration, from: null, to: null, warmupEnd: null,
+      stats: {}, calculated: null, limited: 0, delivered: 0 };
   });
   const firstSecond = Math.floor(startedAt / 1000);
   let latestStage = 0;
@@ -151,6 +227,7 @@ export function createAggregate(stages, startedAt, thresholds = defaultVerdictTh
   let retainedFrom = firstSecond - windowSeconds + 1;
   let dirtyFrom = firstSecond;
   let carriedVus = null;
+  let abortWindow;
 
   function prune(second) {
     const from = second - seriesSeconds - windowSeconds + 2;
@@ -171,7 +248,7 @@ export function createAggregate(stages, startedAt, thresholds = defaultVerdictTh
   }
 
   function add(point) {
-    const { at, metric, value, stage, vus, duration } = point;
+    const { at, metric, value, stage, vus, duration, stageStartedAt } = point;
     const second = Math.floor(at / 1000);
     if (second < firstSecond) return;
     if (second > latestSecond) {
@@ -197,12 +274,19 @@ export function createAggregate(stages, startedAt, thresholds = defaultVerdictTh
 
     const plateau = plateaux[stage - 1];
     if (!plateau || vus !== plateau.vus || duration !== plateau.duration) return;
-    latestStage = Math.max(latestStage, stage);
-    plateau.from = Math.min(plateau.from ?? at, at);
+    if (stage > latestStage) {
+      latestStage = stage;
+      abortWindow = createAbortWindow(settings);
+    }
+    plateau.from = Math.min(plateau.from ?? at, stageStartedAt ?? at);
     plateau.to = Math.max(plateau.to ?? at, at);
-    if (metric !== 'vus') {
+    plateau.warmupEnd ??= (stageStartedAt ?? at) + warmupSeconds * 1000;
+    if (metric === 'rate_limited_total') plateau.limited += value;
+    if (metric === 'delivery_ms') plateau.delivered++;
+    if (at >= plateau.warmupEnd && (trends.includes(metric) || rates.includes(metric))) {
       collect(plateau.stats, metric, value, stageSampleCap);
       plateau.calculated = null;
+      if (stage === latestStage) abortWindow.add(Math.floor((at - plateau.warmupEnd) / 1000), metric, value);
     }
   }
 
@@ -247,27 +331,36 @@ export function createAggregate(stages, startedAt, thresholds = defaultVerdictTh
 
   function stageRows(endAt, final = false) {
     return plateaux.filter(plateau => plateau.from !== null).map(plateau => {
-      const { number, vus, duration, from, to, stats } = plateau;
+      const { number, vus, duration, from, to, stats, limited, delivered } = plateau;
       if (!plateau.calculated) {
         const values = {
           restP95: percentile(stats.rest_ms?.values ?? [], 0.95),
           wsP95: percentile(stats.ws_ms?.values ?? [], 0.95),
           deliveryP95: percentile(stats.delivery_ms?.values ?? [], 0.95),
           restErrors: rate(stats, 'rest_errors'), wsErrors: rate(stats, 'ws_errors'),
-          deliveryErrors: rate(stats, 'delivery_errors'), limited: stats.rate_limited_total ?? 0,
+          deliveryErrors: rate(stats, 'delivery_errors'),
         };
-        plateau.calculated = { ...values, ...stageVerdict(values, thresholds) };
+        const minSamples = Math.min(...verdictMetrics.map(metric => stats[metric]?.count ?? 0));
+        const result = minSamples < abortMinSamples ? {
+          verdict: 'indéterminé', causes: [formatLimit.format(abortMinSamples) + ' échantillons requis par métrique'],
+        } : stageVerdict(values, thresholds);
+        plateau.calculated = { ...values, ...result };
       }
       const stageClosed = number < latestStage || endAt - from >= (duration + 20) * 1000;
       const elapsed = Math.min(duration, (to - from) / 1000 + 1);
-      return { number, vus, duration, from, to, ...plateau.calculated,
-        messagesPerSecond: (stats.delivery_ms?.count ?? 0) / elapsed,
+      return { number, vus, duration, from, to, warmupSeconds, limited, ...plateau.calculated,
+        messagesPerSecond: delivered / elapsed,
         provisional: !final && !stageClosed };
     });
   }
 
   return {
     add, chartRows, stageRows,
+    abortReason(now) {
+      const plateau = plateaux[latestStage - 1];
+      if (!plateau || now - plateau.from >= (plateau.duration + 20) * 1000) return null;
+      return abortWindow.reason(Math.floor((now - plateau.warmupEnd) / 1000));
+    },
     get stage() { return latestStage; },
     chartDelta(endAt) {
       const end = Math.floor(endAt / 1000);

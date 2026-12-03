@@ -6,7 +6,7 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { rampOptions, readRampConfig, readVerdictThresholds } from '../rampe-config.mjs';
 import {
-  createAggregate, createJsonlReader, createLineReader, mostLoadedResource, percentile, stageVerdict, summarizeStages,
+  createAggregate, createJsonlReader, createLineReader, defaultAbortSettings, mostLoadedResource, percentile, stageVerdict, summarizeStages,
 } from './aggregate.mjs';
 import { production, startPanel, validateIngest, validateStart } from './server.mjs';
 
@@ -16,6 +16,7 @@ const capacity = { cores: 4, totalMemoryBytes: 8.5 * gib, availableMemoryBytes: 
 const customSettings = {
   cpus: 0.5, memoryGb: 1, image: 'grafana/k6:1.6.0',
   errorAbortPct: 7.5, deliveryAbortMs: 3456.7, restAbortMs: 2345.6,
+  warmupSeconds: 0, abortWindowSeconds: 5, abortMinSamples: 10,
   verdictRestMs: 30, verdictDeliveryMs: 80, verdictErrorPct: 2.5,
   healthFailures: 4, healthIntervalSeconds: 1,
 };
@@ -23,6 +24,7 @@ const gcpSample = {
   vms: { 'app-a': { cpu: 0.9 }, SFU: { cpu: 0.15 } },
   sql: { cpu: 0.75, memory: 0.95, connections: 24 },
 };
+const immediateVerdict = { ...defaultAbortSettings, warmupSeconds: 0, abortMinSamples: 1 };
 
 test('percentiles interpolés et seuils stricts', () => {
   assert.equal(percentile([], 0.95), null);
@@ -73,7 +75,7 @@ test('seaux d’une seconde, fenêtre de cinq secondes, VU et retard de lecture'
 });
 
 test('verdict par palier et pic de ressource dans la synthèse', () => {
-  const aggregate = createAggregate([{ vus: 25, duration: 20 }, { vus: 50, duration: 30 }], 1000);
+  const aggregate = createAggregate([{ vus: 25, duration: 20 }, { vus: 50, duration: 30 }], 1000, undefined, immediateVerdict);
   for (const [at, stage, vus, duration, rest, delivery, error] of [
     [2000, 1, 25, 20, 350, 800, 0], [42_000, 2, 50, 30, 600, 1000, 1],
   ]) {
@@ -99,7 +101,7 @@ test('verdict par palier et pic de ressource dans la synthèse', () => {
 test('seuils personnalisés cohérents entre l’agrégat et k6', () => {
   const thresholds = { restMs: 700, deliveryMs: 1200, errorPct: 25 };
   const stages = [{ vus: 25, duration: 20 }];
-  const aggregate = createAggregate(stages, 1000, thresholds);
+  const aggregate = createAggregate(stages, 1000, thresholds, immediateVerdict);
   const add = (metric, value) => aggregate.add({ at: 2000, metric, value, stage: 1, ...stages[0] });
   add('rest_ms', 600);
   add('delivery_ms', 1100);
@@ -121,12 +123,93 @@ test('seuils personnalisés cohérents entre l’agrégat et k6', () => {
   assert.equal(options.thresholds.ws_errors[0].threshold, 'rate<=0.075');
 });
 
+const stageStart = 201_375;
+const abortStages = [{ vus: 100, duration: 60 }, { vus: 200, duration: 60 }];
+
+function addSamples(aggregate, offset, metrics, count, stage = 1) {
+  const stageStartedAt = stageStart + (stage - 1) * 80_000;
+  for (const [metric, value] of Object.entries(metrics)) {
+    for (let i = 0; i < count; i++) {
+      aggregate.add({ at: stageStartedAt + offset, metric, value, stage, stageStartedAt, ...abortStages[stage - 1] });
+    }
+  }
+}
+
+test('pic d’échauffement conservé dans les courbes et exclu de l’arrêt et du verdict', () => {
+  const aggregate = createAggregate(abortStages, 1000);
+  const healthy = { rest_ms: 100, delivery_ms: 200, rest_errors: 0, ws_errors: 0, delivery_errors: 0 };
+  addSamples(aggregate, 8000, { rest_ms: 6200, delivery_ms: 6200, rest_errors: 1, ws_errors: 1, delivery_errors: 1 }, 240);
+  addSamples(aggregate, 10_000, healthy, 100);
+  assert.equal(aggregate.abortReason(stageStart + 25_000), null);
+  const cold = aggregate.chartRows(stageStart + 8000).at(-1);
+  assert.equal(cold.deliveryP95, 6200);
+  assert.equal(cold.deliveryErrors, 1);
+  const [row] = aggregate.stageRows(stageStart + 25_000, true);
+  assert.equal(row.from, stageStart);
+  assert.equal(row.warmupSeconds, 10);
+  assert.equal(row.deliveryP95, 200);
+  assert.equal(row.restP95, 100);
+  assert.equal(row.deliveryErrors, 0);
+  assert.equal(row.verdict, 'tenu');
+});
+
+test('arrêt après une fenêtre complète dans le palier courant et expiration des anciens points', () => {
+  const aggregate = createAggregate(abortStages, 1000);
+  for (let second = 10; second < 25; second++) addSamples(aggregate, second * 1000, { delivery_ms: 6200 }, 16);
+  assert.equal(aggregate.abortReason(stageStart + 24_999), null);
+  assert.equal(aggregate.abortReason(stageStart + 25_000), 'p95 livraison 6\u202f200 ms > 5\u202f000 ms sur 15 s (240 échantillons)');
+  assert.equal(aggregate.abortReason(stageStart + 40_000), null);
+
+  addSamples(aggregate, 12_000, { rest_ms: 5500 }, 100, 2);
+  addSamples(aggregate, 59_000, { rest_ms: 6900 }, 100);
+  assert.equal(aggregate.abortReason(stageStart + 104_000), null);
+  assert.match(aggregate.abortReason(stageStart + 105_000), /^p95 REST 5\u202f500 ms/);
+});
+
+test('effectif propre à chaque métrique et seuil d’arrêt strict', () => {
+  const settings = { warmupSeconds: 0, abortWindowSeconds: 5, abortMinSamples: 10, errorAbortPct: 10 };
+  for (const [metric, label] of [['rest_errors', 'REST'], ['ws_errors', 'WSS'], ['delivery_errors', 'de livraison']]) {
+    const aggregate = createAggregate(abortStages, 1000, undefined, settings);
+    addSamples(aggregate, 1000, { delivery_ms: 5000 }, 100);
+    addSamples(aggregate, 1000, { [metric]: 1, rest_ms: 6100 }, 1);
+    addSamples(aggregate, 2000, { [metric]: 0 }, 8);
+    assert.equal(aggregate.abortReason(stageStart + 5000), null);
+    addSamples(aggregate, 3000, { [metric]: 0 }, 1);
+    assert.equal(aggregate.abortReason(stageStart + 5000), null);
+    addSamples(aggregate, 4000, { [metric]: 1 }, 1);
+    assert.ok(aggregate.abortReason(stageStart + 5000).startsWith('taux d’erreurs ' + label + ' '));
+  }
+});
+
+test('p95 de la fenêtre calculé avec interpolation au voisinage du seuil', () => {
+  const aggregate = createAggregate(abortStages, 1000, undefined,
+    { warmupSeconds: 0, abortWindowSeconds: 5, abortMinSamples: 10, deliveryAbortMs: 111 });
+  addSamples(aggregate, 1000, { delivery_ms: 100 }, 18);
+  addSamples(aggregate, 1000, { delivery_ms: 140 }, 1);
+  assert.equal(aggregate.abortReason(stageStart + 5000), null);
+  addSamples(aggregate, 2000, { delivery_ms: 110 }, 1);
+  assert.match(aggregate.abortReason(stageStart + 5000), /^p95 livraison 111,5 ms > /);
+});
+
+test('verdict indéterminé lorsque les échantillons hors échauffement sont insuffisants', () => {
+  const aggregate = createAggregate(abortStages, 1000);
+  const degraded = { rest_ms: 600, delivery_ms: 1200, rest_errors: 1, ws_errors: 0, delivery_errors: 0 };
+  addSamples(aggregate, 9999, degraded, 240);
+  addSamples(aggregate, 10_000, degraded, 99);
+  addSamples(aggregate, 11_000, { rest_ms: 100, delivery_ms: 200, rest_errors: 0, delivery_errors: 0 }, 1);
+  const rows = aggregate.stageRows(stageStart + 12_000, true);
+  assert.equal(rows[0].verdict, 'indéterminé');
+  assert.equal(summarizeStages(rows).firstCrossed, null);
+  addSamples(aggregate, 12_000, { ws_errors: 0 }, 1);
+  assert.equal(summarizeStages(aggregate.stageRows(stageStart + 12_000, true)).firstCrossed, 1);
+});
+
 test('JSONL incrémental, UTF-8 partagé, type Metric et dernière ligne sans séparateur', () => {
   const points = [];
   const reader = createJsonlReader(point => points.push(point));
   const at = Date.parse('2026-12-03T10:00:00.123Z');
   const data = { value: 12, time: '2026-12-03T10:00:00.123456789Z',
-    tags: { plateau: 'palier_1', vus: '25', duration_s: '20', operation: 'réponse' } };
+    tags: { plateau: 'palier_1', vus: '25', duration_s: '20', plateau_start_ms: String(at - 123), operation: 'réponse' } };
   const output = Buffer.from([
     JSON.stringify({ type: 'Metric', metric: 'rest_ms' }),
     '{',
@@ -137,7 +220,8 @@ test('JSONL incrémental, UTF-8 partagé, type Metric et dernière ligne sans s�
   for (let index = 0; index < output.length; index += 3) reader.push(output.subarray(index, index + 3));
   assert.equal(points.length, 1);
   reader.end();
-  assert.deepEqual(points, ['rest_ms', 'delivery_ms'].map(metric => ({ at, metric, value: 12, stage: 1, vus: 25, duration: 20 })));
+  assert.deepEqual(points, ['rest_ms', 'delivery_ms'].map(metric =>
+    ({ at, metric, value: 12, stage: 1, vus: 25, duration: 20, stageStartedAt: at - 123 })));
 
   const lines = [];
   const log = createLineReader(line => lines.push(line));
@@ -171,6 +255,7 @@ test('validation du lancement avec readRampConfig et confirmation obligatoire', 
 test('validation des ressources, des seuils et du coupe-circuit', () => {
   const validate = overrides => validateStart({ ...validStart, ...customSettings, ...overrides }, production, readRampConfig, capacity);
   const config = validate();
+  assert.equal(config.abortOnThresholds, false);
   assert.equal(config.cpus, 0.5);
   assert.equal(config.memoryGb, 1);
   assert.equal(config.image, customSettings.image);
@@ -178,17 +263,24 @@ test('validation des ressources, des seuils et du coupe-circuit', () => {
   assert.equal(config.errorAbortPct, 7.5);
   assert.equal(config.deliveryAbortMs, 3456.7);
   assert.equal(config.restAbortMs, 2345.6);
+  assert.equal(config.warmupSeconds, 0);
+  assert.equal(config.abortWindowSeconds, 5);
+  assert.equal(config.abortMinSamples, 10);
   assert.deepEqual(config.verdictThresholds, { restMs: 30, deliveryMs: 80, errorPct: 2.5 });
   assert.equal(config.healthFailures, 4);
   assert.equal(config.healthIntervalSeconds, 1);
   // La capacité estimée est épuisée. Les plafonds physiques restent autorisés.
-  const atLimits = validate({ cpus: 4, memoryGb: 8, healthFailures: 30, healthIntervalSeconds: 30, errorAbortPct: 0, verdictErrorPct: 100 });
+  const atLimits = validate({ cpus: 4, memoryGb: 8, healthFailures: 30, healthIntervalSeconds: 30, errorAbortPct: 0,
+    verdictErrorPct: 100, warmupSeconds: 120, abortWindowSeconds: 120, abortMinSamples: 10_000 });
   assert.equal(atLimits.cpus, 4);
   assert.equal(atLimits.memoryGb, 8);
   assert.equal(atLimits.healthFailures, 30);
   assert.equal(atLimits.healthIntervalSeconds, 30);
   assert.equal(atLimits.errorAbort, 0);
   assert.equal(atLimits.verdictThresholds.errorPct, 100);
+  assert.equal(atLimits.warmupSeconds, 120);
+  assert.equal(atLimits.abortWindowSeconds, 120);
+  assert.equal(atLimits.abortMinSamples, 10_000);
   assert.throws(() => validate({ cpus: 4.5 }), { status: 400, message: /4 cœurs/ });
   assert.throws(() => validate({ memoryGb: 9 }), { status: 400, message: /plafond.*8 Go/ });
   for (const [field, values, message] of [
@@ -197,6 +289,9 @@ test('validation des ressources, des seuils et du coupe-circuit', () => {
     ['errorAbortPct', [-1, 100.1, '5', null], /ERROR_ABORT/],
     ['deliveryAbortMs', [0, -1, Infinity, '5000', null], /DELIVERY_ABORT_MS/],
     ['restAbortMs', [0, -1, 9_223_372_035_855, '5000', null], /REST_ABORT_MS/],
+    ['warmupSeconds', [-1, 121, 0.5, '10', null], /échauffement/],
+    ['abortWindowSeconds', [4, 121, 5.5, '15', null], /fenêtre d’arrêt/],
+    ['abortMinSamples', [9, 10_001, 10.5, '100', null], /minimum d’échantillons/],
     ['verdictRestMs', [0, -1, Infinity, '500', null], /verdict REST/],
     ['verdictDeliveryMs', [0, -1, Infinity, '1000', null], /verdict livraison/],
     ['verdictErrorPct', [-1, 101, '1', null], /verdict d’erreurs/],
@@ -293,6 +388,7 @@ test('DEMO en boucle locale, SSE, contrôles POST, ingestion et historique', { t
   assert.equal(state.defaults.memoryGb, 2);
   assert.equal(state.defaults.image, 'grafana/k6:par-defaut');
   assert.equal(state.defaults.errorAbortPct, 5);
+  for (const [key, value] of Object.entries(defaultAbortSettings)) assert.equal(state.defaults[key], value);
   assert.equal(state.defaults.verdictErrorPct, 1);
   assert.equal(state.defaults.healthFailures, 3);
   assert.equal(state.defaults.healthIntervalSeconds, 2);

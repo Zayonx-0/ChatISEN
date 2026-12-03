@@ -83,16 +83,25 @@
                 </div>
               </fieldset>
               <fieldset>
-                <legend>Arrêt d’urgence k6</legend>
+                <legend>Arrêt d’urgence du panneau</legend>
                 <div class="fields">
-                  <label for="abort-rest" title="Au-delà de ce p95 REST global, k6 demande l’arrêt.">p95 REST (ms)
+                  <label for="abort-rest" title="Au-delà de ce p95 REST sur la fenêtre, le panneau demande l’arrêt.">p95 REST (ms)
                     <input id="abort-rest" name="restAbortMs" type="number" min="5e-324" max="9223372035854" step="any" required>
                   </label>
-                  <label for="abort-delivery" title="Au-delà de ce p95 global de livraison, k6 demande l’arrêt.">p95 livraison (ms)
+                  <label for="abort-delivery" title="Au-delà de ce p95 de livraison sur la fenêtre, le panneau demande l’arrêt.">p95 livraison (ms)
                     <input id="abort-delivery" name="deliveryAbortMs" type="number" min="5e-324" max="9007199254740991" step="any" required>
                   </label>
-                  <label for="abort-errors" title="Au-delà de ce taux global pour REST, WSS ou la livraison, k6 demande l’arrêt.">Taux d’erreurs (%)
+                  <label for="abort-errors" title="Au-delà de ce taux sur la fenêtre pour REST, WSS ou la livraison, le panneau demande l’arrêt.">Taux d’erreurs (%)
                     <input id="abort-errors" name="errorAbortPct" type="number" min="0" max="100" step="any" required>
+                  </label>
+                  <label for="warmup" title="Durée au début de chaque palier exclue de l’arrêt d’urgence et du verdict. Les graphiques gardent ces mesures.">Échauffement (s)
+                    <input id="warmup" name="warmupSeconds" type="number" min="0" max="120" required>
+                  </label>
+                  <label for="abort-window" title="Durée de la fenêtre glissante d’arrêt. La première évaluation attend une fenêtre complète après l’échauffement.">Fenêtre d’arrêt (s)
+                    <input id="abort-window" name="abortWindowSeconds" type="number" min="5" max="120" required>
+                  </label>
+                  <label for="abort-min-samples" title="Minimum par métrique. Il s’applique à la fenêtre d’arrêt et au verdict sur la partie après l’échauffement.">Échantillons minimum
+                    <input id="abort-min-samples" name="abortMinSamples" type="number" min="10" max="10000" required>
                   </label>
                 </div>
               </fieldset>

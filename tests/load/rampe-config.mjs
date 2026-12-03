@@ -27,6 +27,7 @@ export function readRampConfig(env) {
 
   return {
     origin, stages,
+    abortOnThresholds: numberInRange(env, 'ABORT_ON_THRESHOLDS', 1, 0, 1, true) === 1,
     errorAbort: numberInRange(env, 'ERROR_ABORT', 0.05, 0, 1),
     pairs: numberInRange(env, 'PAIRS', 20, 1, 150, true),
     msgGapMs: numberInRange(env, 'MSG_GAP_MS', 2000, 250, maxTimerMs, true),
@@ -64,10 +65,12 @@ export function rampOptions(config, verdict = readVerdictThresholds({})) {
     }
   }
 
-  const emergency = threshold => [{ threshold, abortOnFail: true, delayAbortEval: '20s' }];
-  thresholds.rest_ms = emergency('p(95)<=' + config.restAbortMs);
-  thresholds.delivery_ms = emergency('p(95)<=' + config.deliveryAbortMs);
-  for (const metric of errorMetrics) thresholds[metric] = emergency('rate<=' + config.errorAbort);
+  if (config.abortOnThresholds) {
+    const emergency = threshold => [{ threshold, abortOnFail: true, delayAbortEval: '20s' }];
+    thresholds.rest_ms = emergency('p(95)<=' + config.restAbortMs);
+    thresholds.delivery_ms = emergency('p(95)<=' + config.deliveryAbortMs);
+    for (const metric of errorMetrics) thresholds[metric] = emergency('rate<=' + config.errorAbort);
+  }
   return { scenarios, thresholds };
 }
 

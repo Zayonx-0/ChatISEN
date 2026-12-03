@@ -100,7 +100,7 @@ args=("${runner[@]}" run --rm --name "$container" --ulimit nofile=1048576:104857
   --mount "type=bind,\"src=${scripts//\"/\"\"}\",dst=/scripts,readonly"
   --mount "type=bind,\"src=${run_dir//\"/\"\"}\",dst=/out"
   -e "BASE_URL=$BASE_URL")
-for var in PAIRS LOAD_STAGES MSG_GAP_MS MSGS_PER_VU ERROR_ABORT DELIVERY_ABORT_MS REST_ABORT_MS; do
+for var in PAIRS LOAD_STAGES MSG_GAP_MS MSGS_PER_VU ABORT_ON_THRESHOLDS ERROR_ABORT DELIVERY_ABORT_MS REST_ABORT_MS; do
   if [[ ${!var+x} ]]; then args+=(-e "$var=${!var}"); fi
 done
 args+=(-- "${K6_IMAGE:-grafana/k6:latest}" run --out "json=/out/$metrics" /scripts/rampe.js)
