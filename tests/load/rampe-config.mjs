@@ -36,7 +36,15 @@ export function readRampConfig(env) {
   };
 }
 
-export function rampOptions(config) {
+export function readVerdictThresholds(env) {
+  return {
+    restMs: numberInRange(env, 'VERDICT_REST_MS', 500, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER),
+    deliveryMs: numberInRange(env, 'VERDICT_DELIVERY_MS', 1000, Number.MIN_VALUE, Number.MAX_SAFE_INTEGER),
+    errorPct: numberInRange(env, 'VERDICT_ERROR_PCT', 1, 0, 100),
+  };
+}
+
+export function rampOptions(config, verdict = readVerdictThresholds({})) {
   const gap = 20;
   let start = 0;
   const scenarios = {};
@@ -49,10 +57,10 @@ export function rampOptions(config) {
       gracefulStop: gap + 's', tags: { plateau: name, vus: String(vus), duration_s: String(duration) },
     };
     start += duration + gap;
-    thresholds['rest_ms{plateau:' + name + '}'] = ['p(95)<500'];
-    thresholds['delivery_ms{plateau:' + name + '}'] = ['p(95)<1000'];
+    thresholds['rest_ms{plateau:' + name + '}'] = ['p(95)<' + verdict.restMs];
+    thresholds['delivery_ms{plateau:' + name + '}'] = ['p(95)<' + verdict.deliveryMs];
     for (const metric of errorMetrics) {
-      thresholds[metric + '{plateau:' + name + '}'] = ['rate<0.01'];
+      thresholds[metric + '{plateau:' + name + '}'] = ['rate<' + verdict.errorPct / 100];
     }
   }
 

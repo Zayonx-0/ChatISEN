@@ -3,7 +3,7 @@ import ws from 'k6/ws';
 import { sleep } from 'k6';
 import { randomBytes } from 'k6/crypto';
 import { Counter, Rate, Trend } from 'k6/metrics';
-import { pairRoles, rampOptions, readRampConfig } from './rampe-config.mjs';
+import { pairRoles, rampOptions, readRampConfig, readVerdictThresholds } from './rampe-config.mjs';
 
 const config = readRampConfig(__ENV);
 const { origin } = config;
@@ -16,7 +16,7 @@ const deliveryTimeoutMs = 12000;
 const loadHttpTimeout = Math.max(10000, Math.ceil(config.restAbortMs) + 1000) + 'ms';
 
 export const options = {
-  ...rampOptions(config), redirects: 0,
+  ...rampOptions(config, readVerdictThresholds(__ENV)), redirects: 0,
   setupTimeout: setupTimeout + 's', teardownTimeout: teardownTimeout + 's',
   systemTags: ['status', 'method', 'scenario', 'expected_response', 'error_code'],
 };

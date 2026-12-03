@@ -24,6 +24,7 @@ try {
     'tests/ops/protection-main.test.mjs',
     'tests/ops/turn-renewal.test.mjs',
     'tests/load/rampe.test.mjs',
+    'tests/load/panel/panel.test.mjs',
     'tests/integration/conformance.test.ts',
     'tests/integration/identity/identity.test.ts',
     'tests/integration/operations/operations.test.ts',

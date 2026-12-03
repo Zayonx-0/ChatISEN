@@ -61,7 +61,7 @@ jobs:
       - name: Tester les outils d’études
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 analysis/test_quality.py
-          node --test tests/load/synthese.test.mjs tests/load/rampe.test.mjs
+          node --test tests/load/synthese.test.mjs tests/load/rampe.test.mjs tests/load/panel/panel.test.mjs
       - name: Vérifier les types
         run: pnpm typecheck
       - name: Compiler les applications
