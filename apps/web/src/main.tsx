@@ -5,9 +5,11 @@ import {api,ApiError,write} from './api.js';
 import {Attachment} from './Attachment.js';
 import {Auth} from './Auth.js';
 import {CallPanel} from './CallPanel.js';
+import {CallToolbar} from './CallToolbar.js';
 import {useCalls} from './calls.js';
 import {acceptedTypes,sizeText,uploadFile} from './files.js';
 import {GroupPanel} from './GroupPanel.js';
+import {groupCallToJoin} from './groupCalls.js';
 import {usePush} from './push.js';
 import {useRealtime,type Frame} from './realtime.js';
 import {errorText,type Conversation,type Member,type Message,type User} from './types.js';
@@ -95,7 +97,7 @@ function App(){
     }else if(frame.event?.startsWith('conversation.')){void loadConversations().catch(()=>{});void refreshSelected();}
   };
   const connection=useRealtime(user?.id,selected?.id,cursor,onFrame,()=>{void loadConversations().catch(()=>{});void refreshSelected();void calls.recover().catch(()=>{});});
-  // Noms des participants d'une conférence, même si une autre conversation est ouverte.
+  // Noms des participants de l'appel de groupe, même si une autre conversation est ouverte.
   useEffect(()=>{
     const id=calls.view.conversationId;if(!id||calls.view.topology!=='sfu'){setCallMembers([]);return;}
     let active=true;api<Conversation>(`/conversations/${id}`).then(detail=>{if(active)setCallMembers(detail.members??[]);}).catch(()=>{});
@@ -155,6 +157,9 @@ function App(){
   const pageError=error&&<div className="error inline" role="alert">{error}<button onClick={()=>setError('')} aria-label="Fermer">×</button></div>;
   const members=selected?.members||[];const authors=new Map(members.map(m=>[m.user.id,m.user.displayName]));
   const callBusy=calls.view.phase!=='idle'||connection!=='online';
+  const group=selected?.type==='group';
+  const joinable=group?groupCallToJoin(calls.groupCalls,selected.id,calls.view):undefined;
+  const incomingInChat=Boolean(joinable&&calls.view.phase==='incoming'&&calls.view.callId===joinable.id);
   return (
     <div className="shell">
       <header>
@@ -171,8 +176,8 @@ function App(){
       </header>
       {calls.notice&&<div className="toast" role="status">{calls.notice}</div>}
       {push.error&&<div className="error inline" role="alert">{push.error}</div>}
-      <CallPanel calls={calls} peerName={(()=>{const c=conversations.find(x=>x.id===calls.view.conversationId);return c?nameOf(c,user.id):'Correspondant';})()}
-        memberName={id=>callMembers.find(m=>m.user.id===id)?.user.displayName??'Participant'}/>
+      {!incomingInChat&&<CallPanel calls={calls} peerName={(()=>{const c=conversations.find(x=>x.id===calls.view.conversationId);return c?nameOf(c,user.id):'Correspondant';})()}
+        memberName={id=>callMembers.find(m=>m.user.id===id)?.user.displayName??'Participant'}/>}
       <div className={`layout ${showList?'show-list':'show-chat'}`}>
         <aside>
           {showList&&pageError}
@@ -196,15 +201,15 @@ function App(){
         <main className="chat">
           {selected?<>
             <div className="chat-head">
-              <div>
+              <div className="chat-title">
                 <button className="mobile-back" onClick={()=>setShowList(true)}>← Conversations</button>
-                <h2>{nameOf(selected,user.id)}</h2><small>{members.length} participant(s)</small>
+                <h2>{nameOf(selected,user.id)}</h2><small>{members.length} participant{members.length===1?'':'s'}</small>
               </div>
-              <div className="call-buttons">
-                {selected.type==='group'&&<button aria-expanded={showMembers} onClick={()=>setShowMembers(value=>!value)}>Membres</button>}
-                <button disabled={callBusy} onClick={()=>void calls.start(selected.id,'audio',selected.type==='group'?'sfu':'p2p')}>{selected.type==='group'?'Conférence audio':'Appel audio'}</button>
-                <button disabled={callBusy} onClick={()=>void calls.start(selected.id,'video',selected.type==='group'?'sfu':'p2p')}>{selected.type==='group'?'Conférence vidéo':'Appel vidéo'}</button>
-              </div>
+              {group&&<button type="button" className="chat-members" aria-expanded={showMembers} onClick={()=>setShowMembers(value=>!value)}>Membres</button>}
+              <CallToolbar group={group} busy={callBusy} unavailable={calls.groupCallUnavailable}
+                onStart={mode=>void calls.start(selected.id,mode,group?'sfu':'p2p')}
+                onJoin={joinable?()=>void calls.joinGroupCall(joinable):undefined}
+                joinDisabled={callBusy&&!(incomingInChat&&connection==='online')}/>
             </div>
             {showMembers&&selected.type==='group'&&<GroupPanel key={selected.id+selected.title} conversation={selected} userId={user.id} csrf={csrf} onError={setError}
               onChanged={detail=>{setSelected(detail);void loadConversations().catch(()=>{});}} onLeft={()=>{reset();void loadConversations().catch(()=>{});}} onClose={()=>setShowMembers(false)}/>}
