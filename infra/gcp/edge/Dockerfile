@@ -1,5 +1,5 @@
 # Nginx de la cible : TLS interne sur 8443, client React statique et relais vers l'API.
-FROM node:24-bookworm-slim AS build
+FROM node:24.23.0-bookworm-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
