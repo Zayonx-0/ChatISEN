@@ -34,6 +34,10 @@ test('cible : non lus, appel audio avec partage d’écran, appel vidéo, refus'
     await register(alice,`alice_${suffix}`,'Alice');await register(bob,`bob_${suffix}`,'Bob');
     await alice.getByLabel('Rechercher un contact').fill(`bob_${suffix}`);await alice.getByRole('button',{name:'Rechercher',exact:true}).click();await alice.getByRole('button',{name:'Ouvrir une conversation'}).click();
     await expect(alice.getByRole('heading',{name:'Bob'})).toBeVisible();
+    const directCalls=alice.getByRole('group',{name:'Appels directs'});
+    await expect(directCalls.getByRole('button',{name:'Appel audio',exact:true})).toBeEnabled();
+    await expect(directCalls.getByRole('button',{name:'Appel vidéo',exact:true})).toBeEnabled();
+    await expect(alice.getByRole('group',{name:'Appels de groupe'})).toHaveCount(0);
 
     // Bob n'a pas ouvert la conversation : elle apparaît seule, avec notification et compteur.
     await alice.getByLabel('Message',{exact:true}).fill('Tu es là ?');await alice.getByRole('button',{name:'Envoyer'}).click();
