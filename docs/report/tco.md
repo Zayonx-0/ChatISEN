@@ -86,7 +86,7 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 ### Coût de la période projet
 
-Production en place depuis le 26 novembre 2026, fin du projet le 11 décembre : environ 15,4 jours, soit **≈ 182 €** (production proratisée, VM de démonstration du 23 au 26 novembre, restes de la démonstration). C'est une estimation par les tarifs, non une facture : le compte de facturation n'est pas lisible depuis l'accès limité du projet.
+Infrastructure créée le 26 novembre 2026 (trafic basculé le 27 novembre), fin du projet le 11 décembre : environ 15,4 jours, soit **≈ 182 €** (production proratisée, VM de démonstration du 23 au 26 novembre, restes de la démonstration). C'est une estimation par les tarifs, non une facture : le compte de facturation n'est pas lisible depuis l'accès limité du projet.
 
 ### Coût par utilisateur et par capacité
 

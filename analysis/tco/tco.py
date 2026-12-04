@@ -278,7 +278,7 @@ def rapport():
     jours = 15.4
     h = heritage()
     projet = t_cible * jours / 30.4 + 3 * 24 * p(NOM_VM["e2-small"]) + sum(h.values()) * 18 / 30.4
-    out.append(f"Production en place depuis le 26 novembre 2026, fin du projet le 11 décembre : environ {fmt(jours, 1)} jours, "
+    out.append(f"Infrastructure créée le 26 novembre 2026 (trafic basculé le 27 novembre), fin du projet le 11 décembre : environ {fmt(jours, 1)} jours, "
                f"soit **≈ {fmt(eur(projet))} €** (production proratisée, VM de démonstration du 23 au 26 novembre, restes de la démonstration). "
                "C'est une estimation par les tarifs, non une facture : le compte de facturation n'est pas lisible depuis l'accès limité du projet.\n")
     out.append("### Coût par utilisateur et par capacité\n")
