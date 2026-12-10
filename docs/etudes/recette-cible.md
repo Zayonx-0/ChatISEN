@@ -2,6 +2,38 @@
 
 Vérifications faites sur la cible avec des comptes de test, masqués ensuite. Les scripts d'essai et leurs sorties brutes ne sont pas versionnés : ce relevé en donne le résultat et les limites. Ce n'est pas une campagne de mesures ; les essais de charge, de sécurité sur banc et de qualité réseau restent à faire (section 13 du dossier).
 
+## 30 novembre 2026, livraison de la PR 34 et essais en direct
+
+La livraison de `4973a3a` s’est déroulée de 14 h 28 à 14 h 40 UTC.
+
+| Domaine | Résultat observé | Limite de l'essai |
+|---|---|---|
+| Approbation de la livraison | Le propriétaire n’arrivait pas à enregistrer l’approbation depuis son navigateur. Sur sa demande explicite, l’approbation a été donnée en ligne de commande et le commentaire d’approbation le précise. Livraison réussie. | Autorisation donnée pour cette seule livraison. Retour arrière non provoqué. |
+| Disponibilité | 219 mesures pendant la livraison, aucun échec. | Fenêtre de la livraison et fréquence des mesures. |
+| Page `/architecture/` | 36 fichiers en ligne comparés à l’identique avec `main`. | Comparaison des fichiers servis. |
+| Appels à deux | Audio et vidéo reçus en direct et via coturn. | Deux réseaux distincts non essayés. |
+| Conférence | Conférence à trois réussie, en direct et via le relais, avec retrait d’un participant. | Conférence à quatre et reprise d’une salle active après panne du SFU non essayées. |
+| Fichiers | Envoi et téléchargement par URL signées réussis, avec les refus attendus. | Périmètre des fichiers et des refus essayés. |
+| Web Push | Notification réelle reçue. | Observation limitée au navigateur et à l’abonnement essayés. |
+| Administration | Les six routes essayées répondent 401 aux appels anonymes et 403 au compte ordinaire. | Parcours administrateur complet et redémarrage depuis la console non essayés. |
+| API, accès et messages | 16 contrôles réussis. Sur une rafale de 120 tentatives de connexion, 77 refus. 13 comptes visibles et aucune erreur d’API relevée. | Contrôles ponctuels sur des comptes de test. La rafale ne constitue pas un essai de charge. |
+
+[Journal des preuves, E37](../report/journal-des-preuves.md#e37--livraison-du-30-novembre-et-essais-en-ligne)
+
+## 1er et 2 décembre 2026, audit de conformité et corrections
+
+| Domaine | Résultat observé | Limite de l'essai |
+|---|---|---|
+| Architecture et production | Quatre auditeurs indépendants ont comparé en lecture seule une copie de `main` et un relevé de production sans secret. Aucun n’a conclu à une correspondance à 100 %. Tous ont distingué les faits prouvés, le code seul, les écarts, les points non prouvables et les travaux annoncés comme non faits. | La revue est bornée aux documents, au code et au relevé fournis. |
+| Infrastructure | Plan Terraform sans changement sur 112 ressources suivies. | Contrôle du périmètre géré par Terraform. |
+| Images et schéma SQL | Les digests en place correspondent au commit contrôlé. Les migrations 001 à 007 sont appliquées. | Contrôle des versions en place. Retour arrière non provoqué. |
+| Accès réseau et SQL | Ports internes essayés inaccessibles depuis Internet. Connexion SQL non chiffrée refusée, TLS 1.3 accepté. L’alerte soulevée pendant l’audit sur le chiffrement SQL était un faux positif. | Contrôles limités aux points d’accès et connexions essayés. |
+| Protection de `main` | Écart corrigé. Pull request et deux contrôles CI obligatoires, force-push et suppression interdits, administrateurs soumis aux règles. Aucune revue de tiers exigée. Le script `proteger-main.sh --verifier` contrôle la protection. | Le contrôle porte sur les règles de la branche. L’approbation de livraison relève de l’environnement `cible`. |
+| Journaux du load balancer | Filtre étendu aux règles du domaine, puis appliqué le 2 décembre. Le plan Terraform qui suit ne montre aucun écart. | Recherche et lecture des entrées dans le bucket régional encore à vérifier. |
+| Visibilité du dépôt | L’essai en dépôt privé avec GitHub Free a montré que l’approbation et la protection de `main` cessaient de s’appliquer. Passage en privé différé jusqu’à GitHub Pro via l’offre étudiante. | Délai annoncé de 72 h. Activation et maintien des règles en privé à vérifier. |
+
+[Dossier d’architecture](../architecture/dossier-architecture.md) · [Journal des preuves, E38 et E39](../report/journal-des-preuves.md#e38--audit-de-conformité-et-corrections)
+
 ## 28 novembre 2026, console du webmaster et correction de la coupure
 
 Les heures sont en temps universel ; la livraison est passée vers 22 h 40 UTC.
