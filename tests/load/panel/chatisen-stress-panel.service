@@ -1,0 +1,18 @@
+[Unit]
+Description=Panneau Stress test ChatISEN
+
+[Service]
+Type=simple
+WorkingDirectory=%h/chatisen-stress
+Environment="PANEL_HOST=127.0.0.1"
+Environment="PANEL_PORT=9377"
+Environment="SCRIPTS_DIR=%h/chatisen-stress/scripts"
+Environment="DATA_DIR=%h/chatisen-stress/runs"
+Environment="INGEST_TOKEN_FILE=%h/chatisen-stress/ingest-token"
+ExecStart=/usr/bin/env node "%h/chatisen-stress/panel/server.mjs"
+Restart=on-failure
+RestartSec=3s
+UMask=0077
+
+[Install]
+WantedBy=default.target
