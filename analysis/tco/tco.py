@@ -42,7 +42,7 @@ CUD_FLEX = {"e2-small": ("Compute Engine e2-small - CUD flexible 1 an", "Compute
 DISQUES_GO = 15 * 5 + 20          # 5 disques de 15 Go (app A, app B, coturn, SFU 1, SFU 2) et 20 Go pour la supervision
 SQL_VCPU, SQL_GO_RAM, SQL_DISQUE_GO = 1, 3.75, 10                  # db-custom-1-3840, disque SSD 10 Go (extension automatique)
 REDIS_GO = 1
-IP_PUBLIQUES_FACTUREES = 4       # SFU 1, SFU 2, coturn, passerelle NAT (les adresses des règles du load balancer sont gratuites)
+IP_PUBLIQUES_FACTUREES = 3       # SFU 1, SFU 2, coturn ; l'adresse de la passerelle NAT est comptée à part dans cout_reseau() (les adresses des règles du load balancer sont gratuites)
 VM_VIA_NAT = 3                   # app A, app B, supervision
 REGLES_LB = 4                    # chatisen-http/https et chatisen-public-http/https (les 5 premières : forfait unique)
 SECRETS = 15
@@ -229,9 +229,9 @@ def rapport():
     out.append("| Poste | Détail | € par mois | Part |\n|---|---|---|---|")
     detail = {"Machines virtuelles": "3 e2-small, 1 e2-medium, 2 e2-highcpu-2", "Disques": f"{DISQUES_GO} Go pd-balanced",
               "Cloud SQL HA": "db-custom-1-3840 régional, 10 Go SSD, sauvegardes", "Redis Standard HA": "1 Go",
-              "Adresses IPv4 externes": "2 SFU, coturn, passerelle NAT",
+              "Adresses IPv4 externes": "2 SFU et coturn",
               "Load balancer (règles et données)": "4 règles (forfait des 5 premières), 10 Go traités",
-              "Cloud NAT": "3 VM et 1 adresse", "Trafic inter-zones": "estimation sur 54 Go relevés par semaine",
+              "Cloud NAT": "3 VM et l'adresse de la passerelle", "Trafic inter-zones": "estimation sur 54 Go relevés par semaine",
               "Secret Manager": "15 secrets", "Stockage objets, registre d'images, journaux": "dans les quotas gratuits"}
     for k, v in sorted(cible.items(), key=lambda kv: -kv[1]):
         out.append(f"| {k} | {detail.get(k, '')} | {fmt(eur(v), 2)} | {fmt(v/t_cible*100, 1)} % |")

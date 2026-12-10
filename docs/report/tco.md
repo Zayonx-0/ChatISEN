@@ -4,7 +4,7 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 **À retenir**
 
-- La production complète coûte **347 € par mois** en infrastructure, soit **4 165 € par an**.
+- La production complète coûte **344 € par mois** en infrastructure, soit **4 124 € par an**.
 - Le coût est **fixe** : l'usage mesuré (245 Mo de base, 56 Mo de fichiers, 147 000 requêtes par semaine) reste dans les quotas gratuits.
 - Machines virtuelles : 136 € par mois (39 %).
 - Base de données : 104 € par mois (30 %).
@@ -15,17 +15,17 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 | Poste | Détail | € par mois | Part |
 |---|---|---|---|
-| Machines virtuelles | 3 e2-small, 1 e2-medium, 2 e2-highcpu-2 | 135,62 | 39,1 % |
-| Cloud SQL HA | db-custom-1-3840 régional, 10 Go SSD, sauvegardes | 103,82 | 29,9 % |
-| Redis Standard HA | 1 Go | 57,98 | 16,7 % |
+| Machines virtuelles | 3 e2-small, 1 e2-medium, 2 e2-highcpu-2 | 135,62 | 39,5 % |
+| Cloud SQL HA | db-custom-1-3840 régional, 10 Go SSD, sauvegardes | 103,82 | 30,2 % |
+| Redis Standard HA | 1 Go | 57,98 | 16,9 % |
 | Load balancer (règles et données) | 4 règles (forfait des 5 premières), 10 Go traités | 18,71 | 5,4 % |
-| Adresses IPv4 externes | 2 SFU, coturn, passerelle NAT | 13,48 | 3,9 % |
+| Adresses IPv4 externes | 2 SFU et coturn | 10,11 | 2,9 % |
 | Disques | 95 Go pd-balanced | 9,65 | 2,8 % |
-| Cloud NAT | 3 VM et 1 adresse | 6,20 | 1,8 % |
+| Cloud NAT | 3 VM et l'adresse de la passerelle | 6,20 | 1,8 % |
 | Trafic inter-zones | estimation sur 54 Go relevés par semaine | 1,08 | 0,3 % |
 | Secret Manager | 15 secrets | 0,50 | 0,1 % |
 | Stockage objets, registre d'images, journaux | dans les quotas gratuits | 0,00 | 0,0 % |
-| **Total infrastructure** | | **347,05** | 100 % |
+| **Total infrastructure** | | **343,68** | 100 % |
 
 ![Coût mensuel par scénario](figures/fig13-tco-mensuel.png)
 
@@ -35,9 +35,9 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 | Scénario | € par mois | € sur 12 mois | € sur 36 mois | Remarque |
 |---|---|---|---|---|
-| Cible actuelle | 347 | 4 165 | 12 494 | production, tarif à la demande |
-| Cible, engagement 1 an | 284 | 3 408 | 10 225 | remise d'engagement flexible, Redis exclu ; sans objet pour un projet qui s'achève le 11 décembre |
-| Cible, engagement 3 ans | 233 | 2 791 | 8 372 | idem, pour une exploitation durable |
+| Cible actuelle | 344 | 4 124 | 12 373 | production, tarif à la demande |
+| Cible, engagement 1 an | 281 | 3 368 | 10 104 | remise d'engagement flexible, Redis exclu ; sans objet pour un projet qui s'achève le 11 décembre |
+| Cible, engagement 3 ans | 229 | 2 750 | 8 251 | idem, pour une exploitation durable |
 | Repli du dossier | 136 | 1 628 | 4 885 | 1 VM applicative, SQL zonal, ni SFU ni Redis : plus de conférence de groupe |
 | Alternative PaaS | 316 | 3 791 | 11 374 | Cloud Run (2 instances actives) et LiveKit Cloud Ship, à périmètre égal ; hypothèses en note |
 
@@ -45,9 +45,9 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 | Scénario | Infrastructure | Exploitation | **TCO 36 mois** |
 |---|---|---|---|
-| Cible actuelle | 12 494 € | 11 520 € | **24 014 €** |
-| Cible, engagement 1 an | 10 225 € | 11 520 € | **21 745 €** |
-| Cible, engagement 3 ans | 8 372 € | 11 520 € | **19 892 €** |
+| Cible actuelle | 12 373 € | 11 520 € | **23 893 €** |
+| Cible, engagement 1 an | 10 104 € | 11 520 € | **21 624 €** |
+| Cible, engagement 3 ans | 8 251 € | 11 520 € | **19 771 €** |
 | Repli du dossier | 4 885 € | 11 520 € | **16 405 €** |
 | Alternative PaaS | 11 374 € | 8 064 € | **19 438 €** |
 
@@ -86,7 +86,7 @@ Tarifs publics Google Cloud, région europe-west4, tarif à la demande, relevés
 
 ### Coût de la période projet
 
-Infrastructure créée le 26 novembre 2026 (trafic basculé le 27 novembre), fin du projet le 11 décembre : environ 15,4 jours, soit **≈ 182 €** (production proratisée, VM de démonstration du 23 au 26 novembre, restes de la démonstration). C'est une estimation par les tarifs, non une facture : le compte de facturation n'est pas lisible depuis l'accès limité du projet.
+Infrastructure créée le 26 novembre 2026 (trafic basculé le 27 novembre), fin du projet le 11 décembre : environ 15,4 jours, soit **≈ 180 €** (production proratisée, VM de démonstration du 23 au 26 novembre, restes de la démonstration). C'est une estimation par les tarifs, non une facture : le compte de facturation n'est pas lisible depuis l'accès limité du projet.
 
 ### Coût par utilisateur et par capacité
 
