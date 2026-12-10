@@ -282,6 +282,7 @@ Sources : [Assemblage](../../apps/api/src/app.ts) · [OpenAPI](../architecture/a
 ### 6.1 Construire un environnement
 
 - Terraform couvre réseau, VM, load balancer, données, supervision, secrets et job de migration ; état dans un bucket privé versionné.
+- La région europe-west4 (Pays-Bas) a été choisie pour le RGPD, car les données restent dans l’Union européenne, et pour son prix, parmi les plus bas d’Europe.
 - Le DNS de l’école a imposé de réutiliser une adresse régionale réservée, d’où le load balancer régional et un certificat posé par l’équipe.
 - Localement : `make dev` lance la démo historique, `make up` le banc Compose.
 - Plan sans changement début décembre ; reconstruction chronométrée depuis un projet vierge **non consignée**.
