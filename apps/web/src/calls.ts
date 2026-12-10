@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {api,ApiError,write} from './api.js';
 import {joinConference,type Conference,type Tile} from './conference.js';
+import {updateGroupCalls,type CallDto} from './groupCalls.js';
 import {monitorQuality,type Quality} from './quality.js';
 
 export type CallMode='audio'|'video';
@@ -8,12 +9,12 @@ export type CallPhase='idle'|'outgoing'|'incoming'|'connecting'|'active';
 export type Topology='p2p'|'sfu';
 export type Admission={serverUrl:string;token:string;expiresAt:string};
 export type CallView={phase:CallPhase;callId?:string;conversationId?:string;mode:CallMode;topology:Topology;initiator:boolean;muted:boolean;cameraOff:boolean;sharing:boolean;quality?:Quality;
-  /** Conférence seulement : vignettes des participants, qualité estimée par le SFU. */
+  /** Appels de groupe : vignettes des participants, qualité estimée par le SFU. */
   tiles?:Tile[];level?:Quality['level'];reconnecting?:boolean};
-type CallDto={id:string;conversationId:string;initiatorId:string;mode:CallMode;topology:'p2p'|'sfu';state:'ringing'|'active'|'ended'};
 type Signal={type:'offer'|'answer'|'ice';data:any};
 const idle:CallView={phase:'idle',mode:'audio',topology:'p2p',initiator:false,muted:false,cameraOff:false,sharing:false};
 const reasons:Record<string,string>={declined:'Appel refusé.',expired:'Pas de réponse.',disconnected:'Le correspondant a été déconnecté.',ended:'Appel terminé.'};
+const groupEnded='Appel de groupe terminé.';
 
 // « ?relay » force le passage par TURN : sert à démontrer le relais.
 const relayOnly=()=>new URLSearchParams(location.search).has('relay');
@@ -31,10 +32,13 @@ function lockDirectCall(userId:string,conversationId:string):Promise<(()=>void)|
 
 /**
  * Appels à deux en WebRTC pair-à-pair : le serveur ne transporte que la signalisation, les
- * médias passent directement ou par le relais TURN. Les conférences de groupe passent par un SFU.
+ * médias passent directement ou par le relais TURN. Les appels de groupe passent par un SFU.
  */
 export function useCalls(userId:string|undefined,csrf:string){
   const [view,setView]=useState<CallView>(idle);const [notice,setNotice]=useState('');
+  const [groupCalls,setGroupCalls]=useState<ReadonlyMap<string,CallDto>>(()=>new Map());
+  const [groupCallUnavailable,setGroupCallUnavailable]=useState(false);
+  const recoveringGroupCalls=useRef<Map<string,CallDto>|null>(null);
   const [localStream,setLocal]=useState<MediaStream|null>(null);const [remoteStream,setRemote]=useState<MediaStream|null>(null);
   const state=useRef<CallView>(idle);const peer=useRef<RTCPeerConnection|null>(null);const media=useRef<MediaStream|null>(null);const screen=useRef<MediaStream|null>(null);
   const pendingIce=useRef<RTCIceCandidateInit[]>([]);const queued=useRef(new Map<string,Signal[]>());const chain=useRef(Promise.resolve());
@@ -43,6 +47,11 @@ export function useCalls(userId:string|undefined,csrf:string){
   const lastState=useRef(new Map<string,string>());const stopQuality=useRef<(()=>void)|null>(null);
 
   const update=useCallback((patch:Partial<CallView>)=>{state.current={...state.current,...patch};setView(state.current);},[]);
+
+  const rememberGroupCall=useCallback((call:CallDto)=>{
+    recoveringGroupCalls.current?.set(call.id,call);
+    setGroupCalls(open=>updateGroupCalls(open,call));
+  },[]);
 
   const cleanup=useCallback((message='')=>{
     releaseDirect.current?.();releaseDirect.current=null;
@@ -123,9 +132,9 @@ export function useCalls(userId:string|undefined,csrf:string){
 
   const leave=useCallback((callId:string,keepalive=false)=>api(`/calls/${callId}/participants/me`,{...write(csrf,'PUT',{state:'left'}),keepalive}).catch(()=>{}),[csrf]);
 
-  /** Rejoint la salle d'une conférence : participation, jeton court, puis connexion au SFU. */
-  const enterConference=useCallback(async(callId:string,mode:CallMode)=>{
-    update({phase:'connecting',callId,topology:'sfu'});
+  /** Rejoint un appel de groupe : participation, jeton court, puis connexion au SFU. */
+  const enterConference=useCallback(async(callId:string,mode:CallMode,conversationId:string)=>{
+    update({phase:'connecting',callId,mode,conversationId,topology:'sfu'});
     const current=()=>state.current.callId===callId;
     try{
       await api(`/calls/${callId}/participants/me`,write(csrf,'PUT',{state:'joined'}));
@@ -133,7 +142,7 @@ export function useCalls(userId:string|undefined,csrf:string){
       const room=await joinConference(admission,mode==='video',iceServers,relayOnly(),{
         tiles:tiles=>{if(current())update({tiles});},quality:level=>{if(current())update({level});},
         reconnecting:reconnecting=>{if(current())update({reconnecting});},
-        closed:()=>{if(current()){cleanup('Conférence terminée.');void leave(callId);}},
+        closed:()=>{if(current()){cleanup(groupEnded);void leave(callId);}},
       });
       if(!current()){void room.leave();return;}
       conference.current=room;update({phase:'active'});
@@ -141,7 +150,7 @@ export function useCalls(userId:string|undefined,csrf:string){
     }catch(error){
       if(!current())return;
       void leave(callId);
-      cleanup(error instanceof ApiError&&error.status===409?'Conférence déjà rejointe sur un autre appareil, ou terminée.':'Impossible de rejoindre la conférence. Vérifiez le micro et la caméra.');
+      cleanup(error instanceof ApiError&&error.status===409?'Cet appel de groupe est déjà ouvert sur un autre appareil ou terminé.':'Impossible de rejoindre l’appel de groupe. Vérifiez le micro et la caméra.');
     }
   },[cleanup,csrf,leave,update]);
 
@@ -154,17 +163,35 @@ export function useCalls(userId:string|undefined,csrf:string){
       }
       const call=await api<CallDto>(`/conversations/${conversationId}/calls`,write(csrf,'POST',{clientId:crypto.randomUUID(),mode}));
       if((state.current as CallView).phase!=='outgoing'){void leave(call.id);return;}
-      // Une conférence déjà ouverte dans ce groupe est rejointe plutôt que doublée.
-      if(call.topology==='sfu')return void enterConference(call.id,call.mode);
+      if(call.topology==='sfu'){
+        if(lastState.current.get(call.id)==='ended')return cleanup(groupEnded);
+        rememberGroupCall(call);
+        return void enterConference(call.id,call.mode,call.conversationId);
+      }
       update({callId:call.id});
       if(lastState.current.get(call.id)==='active')void connect();
       if(lastState.current.get(call.id)==='ended')cleanup(reasons.ended);
-    }catch(error){cleanup(error instanceof ApiError&&error.status===409?'Un appel est déjà en cours dans cette conversation.':error instanceof Error?error.message:'Appel impossible.');}
-  },[cleanup,connect,csrf,enterConference,holdDirect,leave,update]);
+    }catch(error){
+      if(topology==='sfu'&&error instanceof ApiError&&error.code==='CONFERENCE_UNAVAILABLE'){
+        setGroupCallUnavailable(true);
+        cleanup();
+        return;
+      }
+      cleanup(error instanceof ApiError&&error.status===409?'Un appel est déjà en cours dans cette conversation.':error instanceof Error?error.message:'Appel impossible.');
+    }
+  },[cleanup,connect,csrf,enterConference,holdDirect,leave,rememberGroupCall,update]);
+
+  const joinGroupCall=useCallback(async(call:CallDto)=>{
+    const {phase,callId}=state.current;
+    if(phase!=='idle'&&(phase!=='incoming'||callId!==call.id))return;
+    if(lastState.current.get(call.id)==='ended')return;
+    setNotice('');
+    return enterConference(call.id,call.mode,call.conversationId);
+  },[enterConference]);
 
   const accept=useCallback(async()=>{
     const {callId,conversationId,mode,phase,topology}=state.current;if(phase!=='incoming'||!callId||!conversationId)return;
-    if(topology==='sfu')return enterConference(callId,mode);
+    if(topology==='sfu')return enterConference(callId,mode,conversationId);
     update({phase:'connecting'});
     try{
       if(!await holdDirect(conversationId))return;
@@ -182,7 +209,7 @@ export function useCalls(userId:string|undefined,csrf:string){
     if(callId)await api(`/calls/${callId}/participants/me`,write(csrf,'PUT',{state:'declined'})).catch(()=>{});
   },[cleanup,csrf]);
 
-  const hangup=useCallback(async()=>{const {callId}=state.current;cleanup('Appel terminé.');if(callId)await leave(callId);},[cleanup,leave]);
+  const hangup=useCallback(async()=>{const {callId,topology}=state.current;cleanup(topology==='sfu'?'Vous avez quitté l’appel de groupe.':'Appel terminé.');if(callId)await leave(callId);},[cleanup,leave]);
 
   const toggleMute=useCallback(()=>{const muted=!state.current.muted;media.current?.getAudioTracks().forEach(t=>{t.enabled=!muted;});void conference.current?.setMuted(muted);update({muted});},[update]);
   const toggleCamera=useCallback(()=>{const cameraOff=!state.current.cameraOff;media.current?.getVideoTracks().forEach(t=>{t.enabled=!cameraOff;});void conference.current?.setCameraOff(cameraOff);update({cameraOff});},[update]);
@@ -208,6 +235,10 @@ export function useCalls(userId:string|undefined,csrf:string){
 
   const onEvent=useCallback((event:string,data:any)=>{
     if(!userId||!data?.callId)return;
+    if((event==='call.invitation'||event==='call.updated')&&data.topology==='sfu'){
+      const {callId,conversationId,initiatorId,mode,state}=data;
+      rememberGroupCall({id:callId,conversationId,initiatorId,mode,topology:'sfu',state});
+    }
     if(event==='call.invitation'){
       if(state.current.phase==='idle'&&data.initiatorId!==userId){setNotice('');update({...idle,phase:'incoming',callId:data.callId,conversationId:data.conversationId,mode:data.mode,topology:data.topology});}
       return;
@@ -215,8 +246,8 @@ export function useCalls(userId:string|undefined,csrf:string){
     if(event==='call.updated'){
       lastState.current.set(data.callId,data.state);
       if(data.callId!==state.current.callId)return;
-      if(data.state==='ended')return cleanup(reasons[data.reason]??reasons.ended);
-      // Dans une conférence, « active » signifie seulement qu'un autre membre a rejoint.
+      if(data.state==='ended')return cleanup(state.current.topology==='sfu'?groupEnded:reasons[data.reason]??reasons.ended);
+      // Dans un appel de groupe, « active » signifie qu'un autre membre a rejoint.
       if(data.state==='active'&&state.current.topology==='p2p'){
         if(state.current.phase==='outgoing')void connect();
         // Un autre onglet ou appareil du même compte a répondu.
@@ -229,15 +260,30 @@ export function useCalls(userId:string|undefined,csrf:string){
       if(data.callId!==state.current.callId||!peer.current){queued.current.set(data.callId,[...(queued.current.get(data.callId)??[]),item]);return;}
       chain.current=chain.current.then(()=>applySignal(item)).catch(()=>{setNotice('Un signal de l’appel n’a pas pu être appliqué.');});
     }
-  },[applySignal,cleanup,connect,update,userId]);
+  },[applySignal,cleanup,connect,rememberGroupCall,update,userId]);
 
   /** Après un rechargement ou une reconnexion : retrouve une sonnerie, libère un appel abandonné. */
   const recover=useCallback(async()=>{
-    if(!userId||state.current.phase!=='idle')return;
-    const {items}=await api<{items:CallDto[]}>('/calls');if(state.current.phase!=='idle')return;
+    if(!userId)return;
+    const recoverDirect=state.current.phase==='idle';
+    const changes=new Map<string,CallDto>();
+    recoveringGroupCalls.current=changes;
+    let items:CallDto[];
+    try{
+      ({items}=await api<{items:CallDto[]}>('/calls'));
+      if(recoveringGroupCalls.current!==changes)return;
+      // Un événement reçu pendant la requête prime sur la réponse de GET /calls.
+      const open=[...items,...changes.values()].reduce(updateGroupCalls,new Map<string,CallDto>());
+      setGroupCalls(open);
+      const {phase,topology,callId}=state.current;
+      if(phase==='incoming'&&topology==='sfu'&&callId&&!open.has(callId))cleanup();
+    }finally{
+      if(recoveringGroupCalls.current===changes)recoveringGroupCalls.current=null;
+    }
+    if(!recoverDirect||state.current.phase!=='idle')return;
     for(const call of items){
+      if(call.topology==='sfu')continue;
       const incoming=()=>update({...idle,phase:'incoming',callId:call.id,conversationId:call.conversationId,mode:call.mode,topology:call.topology});
-      if(call.topology==='sfu'){incoming();return;}
       const release=await lockDirectCall(userId,call.conversationId);
       if(!release)continue;
       try{
@@ -246,16 +292,22 @@ export function useCalls(userId:string|undefined,csrf:string){
         await leave(call.id);
       }finally{release();}
     }
-  },[leave,update,userId]);
+  },[cleanup,leave,update,userId]);
 
   useEffect(()=>{
-    // Un changement de réseau pendant une conférence est repris par le SDK du SFU.
+    // Un changement de réseau pendant un appel de groupe est repris par le SDK du SFU.
     const online=()=>{if(peer.current&&state.current.initiator)void offer(true).catch(()=>{});};
     const pagehide=()=>{stopQuality.current?.();const {callId,phase}=state.current;if(callId&&phase!=='incoming')void leave(callId,true);};
     window.addEventListener('online',online);window.addEventListener('pagehide',pagehide);
     return()=>{window.removeEventListener('online',online);window.removeEventListener('pagehide',pagehide);};
   },[leave,offer]);
-  useEffect(()=>{if(!userId)cleanup();},[cleanup,userId]);
+  useEffect(()=>{
+    if(userId)return;
+    recoveringGroupCalls.current=null;
+    setGroupCalls(new Map());
+    setGroupCallUnavailable(false);
+    cleanup();
+  },[cleanup,userId]);
 
-  return {view,notice,setNotice,localStream,remoteStream,start,accept,decline,hangup,toggleMute,toggleCamera,toggleShare,onEvent,recover};
+  return {view,notice,setNotice,localStream,remoteStream,groupCalls,groupCallUnavailable,start,joinGroupCall,accept,decline,hangup,toggleMute,toggleCamera,toggleShare,onEvent,recover};
 }

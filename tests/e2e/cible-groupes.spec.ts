@@ -34,6 +34,42 @@ test('cible : rôles de groupe, pièce jointe et administration depuis le naviga
     await register(alice,`alice_${suffix}`,'Alice');await register(bob,`bob_${suffix}`,'Bob');await register(carol,`carol_${suffix}`,'Carol');
     await search(alice,'Rechercher un contact',`bob_${suffix}`);await alice.getByRole('button',{name:'Créer un groupe avec ce contact'}).click();
     await expect(alice.getByRole('heading',{name:'Équipe projet'})).toBeVisible();
+    const viewport=alice.viewportSize()!;
+    await alice.setViewportSize({width:360,height:800});
+    const groupCalls=alice.getByRole('group',{name:'Appels de groupe'});
+    const groupAudio=groupCalls.getByRole('button',{name:'Appel de groupe · audio',exact:true});
+    const groupVideo=groupCalls.getByRole('button',{name:'Appel de groupe · vidéo',exact:true});
+    await expect(groupAudio).toBeVisible();
+    await expect(groupVideo).toBeVisible();
+    await expect(groupAudio).toBeEnabled();
+    await expect(groupVideo).toBeEnabled();
+    await expect(alice.getByRole('group',{name:'Appels directs'})).toHaveCount(0);
+    await expect(alice.getByText('2 participants',{exact:true})).toBeVisible();
+    const audioBox=(await groupAudio.boundingBox())!,videoBox=(await groupVideo.boundingBox())!;
+    expect(audioBox.height).toBeGreaterThanOrEqual(44);
+    expect(videoBox.height).toBeGreaterThanOrEqual(44);
+    expect(videoBox.y).toBeGreaterThanOrEqual(audioBox.y+audioBox.height);
+    expect(Math.max(audioBox.x+audioBox.width,videoBox.x+videoBox.width)).toBeLessThanOrEqual(360);
+    await groupAudio.focus();
+    await alice.keyboard.press('Tab');
+    await expect(groupVideo).toBeFocused();
+    const callsRoute='**/conversations/*/calls';
+    const modes:string[]=[];
+    await alice.route(callsRoute,route=>{
+      modes.push(route.request().postDataJSON().mode);
+      return modes.length===1
+        ?route.fulfill({status:503,json:{message:'Service média indisponible.'}})
+        :route.fulfill({status:409,json:{code:'CONFERENCE_UNAVAILABLE'}});
+    });
+    await groupAudio.click();
+    await expect(alice.getByText('Service média indisponible.',{exact:true})).toBeVisible();
+    await groupVideo.click();
+    await expect(groupCalls.getByText('Les appels de groupe ne sont pas activés sur ce serveur.',{exact:true})).toBeVisible();
+    expect(modes).toEqual(['audio','video']);
+    await expect(groupAudio).toBeDisabled();
+    await expect(groupVideo).toBeDisabled();
+    await alice.unroute(callsRoute);
+    await alice.setViewportSize(viewport);
 
     // Ajout, renommage et nomination d'un modérateur par la propriétaire.
     await alice.getByRole('button',{name:'Membres'}).click();
