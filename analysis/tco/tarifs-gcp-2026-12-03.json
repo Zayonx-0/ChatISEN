@@ -1,0 +1,905 @@
+[
+ {
+  "poste": "Compute Engine e2-small (2 vCPU partages, 2 Gio) - a la demande",
+  "unité": "USD/heure",
+  "prix": 0.01844301,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4 (Pays-Bas), a la demande, Linux sans licence. Valeurs lues dans les tableaux regionaux integres a la page officielle (rendue en JS), onglet Netherlands (europe-west4). Mensuel Google = horaire x 730. Mensuel affiche par Google: 13.4633973 USD."
+ },
+ {
+  "poste": "Compute Engine e2-medium (2 vCPU partages, 4 Gio) - a la demande",
+  "unité": "USD/heure",
+  "prix": 0.03688602,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4 (Pays-Bas), a la demande, Linux sans licence. Valeurs lues dans les tableaux regionaux integres a la page officielle (rendue en JS), onglet Netherlands (europe-west4). Mensuel Google = horaire x 730. Mensuel affiche: 26.9267946 USD."
+ },
+ {
+  "poste": "Compute Engine e2-highcpu-2 (2 vCPU, 2 Gio) - a la demande",
+  "unité": "USD/heure",
+  "prix": 0.05446308,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4 (Pays-Bas), a la demande, Linux sans licence. Valeurs lues dans les tableaux regionaux integres a la page officielle (rendue en JS), onglet Netherlands (europe-west4). Mensuel Google = horaire x 730. Mensuel affiche: 39.7580484 USD. Attention: e2-highcpu-2 (2 vCPU complets) est plus cher que e2-medium (vCPU partages)."
+ },
+ {
+  "poste": "Compute Engine e2-small - CUD flexible 1 an",
+  "unité": "USD/heure",
+  "prix": 0.013278967,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-small - CUD flexible 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.009959225,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-small - CUD ressource 1 an",
+  "unité": "USD/heure",
+  "prix": 0.011619097,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-small - CUD ressource 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.008299355,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-medium - CUD flexible 1 an",
+  "unité": "USD/heure",
+  "prix": 0.026557934,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-medium - CUD flexible 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.019918449,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-medium - CUD ressource 1 an",
+  "unité": "USD/heure",
+  "prix": 0.023238193,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-medium - CUD ressource 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.016598709,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-highcpu-2 - CUD flexible 1 an",
+  "unité": "USD/heure",
+  "prix": 0.039213418,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-highcpu-2 - CUD flexible 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.029410062,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Flexible CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-highcpu-2 - CUD ressource 1 an",
+  "unité": "USD/heure",
+  "prix": 0.03431174,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 1 an, europe-west4."
+ },
+ {
+  "poste": "Compute Engine e2-highcpu-2 - CUD ressource 3 ans",
+  "unité": "USD/heure",
+  "prix": 0.024508386,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Compute Resource CUD 3 ans, europe-west4."
+ },
+ {
+  "poste": "Compute Engine - convention heures/mois",
+  "unité": "heures/mois",
+  "prix": 730,
+  "devise": "n/a",
+  "source_url": "https://cloud.google.com/products/compute/pricing/general-purpose",
+  "consulte_le": "2026-12-03",
+  "remarques": "Les prix mensuels de la page = prix horaire x 730 (ex. 0.05446308 x 730 = 39.758). La page disques utilise aussi '730 hours/month' dans ses exemples. Attention: les pages Cloud NAT et VPN de Google utilisent 720 h dans leurs exemples chiffres (cloud.google.com/nat/pricing, cloud.google.com/vpc/network-pricing). Convention de reference pour Compute/disques/SQL/Redis: 730 h."
+ },
+ {
+  "poste": "Compute Engine - remise d'utilisation continue (SUD) pour E2",
+  "unité": "pourcentage",
+  "prix": 0,
+  "devise": "n/a",
+  "source_url": "https://cloud.google.com/compute/docs/sustained-use-discounts",
+  "consulte_le": "2026-12-03",
+  "remarques": "Non applicable: la doc liste les series eligibles (N1, N2, N2D, C2, M1, M2, noeuds sole-tenant) et E2 n'y figure pas. Aucune SUD pour E2. Les CUD 1/3 ans sont la seule remise."
+ },
+ {
+  "poste": "Disque persistant pd-balanced (provisionne)",
+  "unité": "USD/Gio-mois",
+  "prix": 0.11,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/compute/disks-image-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. Horaire 0.000150685 USD/Gio-h (x730 = 0.11). Standard 0.044, SSD 0.187, regional balanced 0.22 USD/Gio-mois."
+ },
+ {
+  "poste": "Instantane standard (snapshot) stockage",
+  "unité": "USD/Gio-mois",
+  "prix": 0.053,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/compute/disks-image-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. Corbeille snapshot 0.0525; snapshot archive 0.0199 (+0.0199 USD/Gio recuperation). Instant snapshot balanced PD: 0.11 USD/Gio-mois."
+ },
+ {
+  "poste": "Adresse IPv4 externe statique ou ephemere en service (VM standard)",
+  "unité": "USD/heure",
+  "prix": 0.005,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Tableau 'External IP address pricing'. La page ne distingue PAS niveau Standard et Premium pour ce tarif: meme prix 0.005 USD/h (~3.65 USD/mois a 730 h). VM Spot: 0.0025; IP utilisee par Cloud NAT: 0.005; IP attachee a une regle de transfert (ex. load balancer) ou tunnel VPN: gratuit. Franchise: 1 heure/mois/compte."
+ },
+ {
+  "poste": "Adresse IPv4 externe reservee non utilisee",
+  "unité": "USD/heure",
+  "prix": 0.011,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Ligne europe-west4 (Netherlands) 'Static IP address (assigned but unused)': 0.011 USD/h = 8.03 USD/mois (valeur 0.01 pour la region par defaut Iowa). Une IP associee a une VM arretee est consideree 'en service'."
+ },
+ {
+  "poste": "Cloud SQL PostgreSQL Enterprise - vCPU zonale (non HA)",
+  "unité": "USD/vCPU-heure",
+  "prix": 0.0454,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL pour PostgreSQL, edition Enterprise, serie General Purpose (db-custom, N1), europe-west4. La page SQL est commune MySQL/PostgreSQL (tarifs identiques). La serie 'Enterprise N4' est a 0.04543 USD/vCPU-h (quasi identique). Mensuel affiche 33.142 USD."
+ },
+ {
+  "poste": "Cloud SQL PostgreSQL Enterprise - memoire zonale (non HA)",
+  "unité": "USD/Gio-heure",
+  "prix": 0.0077,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL pour PostgreSQL, edition Enterprise, serie General Purpose (db-custom, N1), europe-west4. La page SQL est commune MySQL/PostgreSQL (tarifs identiques). La serie 'Enterprise N4' est a 0.04543 USD/vCPU-h (quasi identique). Mensuel 5.621 USD/Gio."
+ },
+ {
+  "poste": "Cloud SQL PostgreSQL Enterprise - vCPU regionale (HA)",
+  "unité": "USD/vCPU-heure",
+  "prix": 0.0909,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL pour PostgreSQL, edition Enterprise, serie General Purpose (db-custom, N1), europe-west4. La page SQL est commune MySQL/PostgreSQL (tarifs identiques). La serie 'Enterprise N4' est a 0.04543 USD/vCPU-h (quasi identique). Mensuel 66.357 USD."
+ },
+ {
+  "poste": "Cloud SQL PostgreSQL Enterprise - memoire regionale (HA)",
+  "unité": "USD/Gio-heure",
+  "prix": 0.0154,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL pour PostgreSQL, edition Enterprise, serie General Purpose (db-custom, N1), europe-west4. La page SQL est commune MySQL/PostgreSQL (tarifs identiques). La serie 'Enterprise N4' est a 0.04543 USD/vCPU-h (quasi identique). Mensuel 11.242 USD/Gio."
+ },
+ {
+  "poste": "Cloud SQL db-custom-1-3840 (1 vCPU, 3.75 Gio) zonale - CALCUL derive",
+  "unité": "USD/heure",
+  "prix": 0.074275,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "CALCUL (non affiche tel quel par Google): 0.0454 + 3.75 x 0.0077 = 0.074275. Hors stockage."
+ },
+ {
+  "poste": "Cloud SQL db-custom-1-3840 (1 vCPU, 3.75 Gio) regionale HA - CALCUL derive",
+  "unité": "USD/heure",
+  "prix": 0.14865,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "CALCUL: 0.0909 + 3.75 x 0.0154 = 0.14865. Hors stockage (stockage HA double)."
+ },
+ {
+  "poste": "Cloud SQL Enterprise - CUD 1 an: vCPU / Gio memoire (zonale)",
+  "unité": "USD/heure",
+  "prix": {
+   "vCPU": 0.03405,
+   "Gio": 0.005775
+  },
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL CUD 1 an, non HA. (CUD ne s'applique pas au stockage ni au reseau.)"
+ },
+ {
+  "poste": "Cloud SQL Enterprise - CUD 1 an: vCPU / Gio memoire (HA)",
+  "unité": "USD/heure",
+  "prix": {
+   "vCPU": 0.068175,
+   "Gio": 0.01155
+  },
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL CUD 1 an, HA."
+ },
+ {
+  "poste": "Cloud SQL Enterprise - CUD 3 ans: vCPU / Gio memoire (zonale)",
+  "unité": "USD/heure",
+  "prix": {
+   "vCPU": 0.021792,
+   "Gio": 0.003696
+  },
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL CUD 3 ans, non HA."
+ },
+ {
+  "poste": "Cloud SQL Enterprise - CUD 3 ans: vCPU / Gio memoire (HA)",
+  "unité": "USD/heure",
+  "prix": {
+   "vCPU": 0.043632,
+   "Gio": 0.007392
+  },
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud SQL CUD 3 ans, HA."
+ },
+ {
+  "poste": "Cloud SQL Enterprise - stockage SSD zonal (non HA)",
+  "unité": "USD/Gio-mois",
+  "prix": 0.187,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. Horaire 0.000256164. HDD 0.099. Hyperdisk Balanced 0.1265."
+ },
+ {
+  "poste": "Cloud SQL Enterprise - stockage SSD regional (HA)",
+  "unité": "USD/Gio-mois",
+  "prix": 0.374,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. HDD HA 0.198."
+ },
+ {
+  "poste": "Cloud SQL - sauvegardes automatiques (stockage 'Backups used')",
+  "unité": "USD/Gio-mois",
+  "prix": 0.088,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4, identique HA/non HA. Sauvegardes incrementales sauf la premiere; taille facturable = taille de la sauvegarde (doc backups)."
+ },
+ {
+  "poste": "Cloud SQL - PITR (journaux de transactions)",
+  "unité": "USD/Gio-mois",
+  "prix": null,
+  "devise": "USD",
+  "source_url": "https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr",
+  "consulte_le": "2026-12-03",
+  "remarques": "INTROUVABLE comme ligne tarifaire: la page de prix n'a pas de SKU PITR. D'apres la doc, les journaux PITR sont stockes dans Cloud Storage (sans surcout par instance, d'apres un resume de recherche non verifie ligne a ligne) ou, pour les anciennes instances, sur le disque (consomment du stockage SSD au tarif ci-dessus). A confirmer."
+ },
+ {
+  "poste": "Cloud SQL - trafic sortant vers Internet",
+  "unité": "USD/Gio",
+  "prix": 0.19,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Tableau 'Network Egress Pricing' de la page SQL (tarif non regional). Via Cloud Interconnect: 0.05. Vers Compute Engine meme region: gratuit selon cette page (la page VPC dit au contraire 'meme prix que VM-VM', donc 0.01 USD/Gio inter-zone: ambiguite). Entrant: gratuit. Autres produits Google: gratuit intra-continent, 0.12 intercontinental."
+ },
+ {
+  "poste": "Cloud SQL - IPv4 publique inactive",
+  "unité": "USD/heure",
+  "prix": 0.011,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/sql/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "IPv4 addresses while idle, europe-west4: 0.011 USD/h (8.03 USD/mois)."
+ },
+ {
+  "poste": "Memorystore Redis niveau Standard (HA) M1, 1 Go",
+  "unité": "USD/Gio-heure",
+  "prix": 0.086,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/memorystore/docs/redis/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Memorystore for Redis (non cluster), europe-west4, capacite M1 (1 a 4 Gio), instance sans replicas de lecture. Mensuel 62.78 USD/Gio (x730). CUD non disponible pour M1 (tirets). 1 Gio = 0.086 USD/h."
+ },
+ {
+  "poste": "Memorystore Redis niveau Basic M1, 1 Go",
+  "unité": "USD/Gio-heure",
+  "prix": 0.051,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/memorystore/docs/redis/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Memorystore for Redis (non cluster), europe-west4, capacite M1 (1 a 4 Gio), instance sans replicas de lecture. Mensuel 37.23 USD/Gio. Autres paliers Standard: M2 0.061, M3 0.05, M4 0.043, M5 0.035. Pas de frais reseau en meme region (le client peut payer l'inter-zone)."
+ },
+ {
+  "poste": "Load balancer externe regional - 5 premieres regles de transfert",
+  "unité": "USD/heure",
+  "prix": 0.0275,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Application Load Balancer externe regional, europe-west4. Facture = regle(s) de transfert + donnees traitees (entrant ET sortant). Aucun poste 'proxy instance' pour l'externe regional (ce poste n'existe que pour l'Application LB INTERNE). Le sous-reseau proxy-only n'a pas de ligne tarifaire (IP internes gratuites). L'IP externe attachee a la regle de transfert est gratuite. Le LB regional externe n'utilise que le niveau Standard (sortie Internet au tarif Standard). Section Cloud Load Balancing de la page reseau (ligne Netherlands): 20.075 USD/mois. La page https://cloud.google.com/load-balancing/pricing n'affiche, elle, que les donnees traitees par region."
+ },
+ {
+  "poste": "Load balancer externe regional - regle de transfert supplementaire",
+  "unité": "USD/heure",
+  "prix": 0.011,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "8.03 USD/mois par regle au-dela de 5."
+ },
+ {
+  "poste": "Load balancer externe regional - donnees traitees (entrant)",
+  "unité": "USD/Gio",
+  "prix": 0.009,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/load-balancing/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. Confirme aussi par la page reseau."
+ },
+ {
+  "poste": "Load balancer externe regional - donnees traitees (sortant)",
+  "unité": "USD/Gio",
+  "prix": 0.009,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/load-balancing/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "europe-west4. S'ajoute a la sortie Internet (niveau Standard)."
+ },
+ {
+  "poste": "Cloud NAT public - passerelle (par VM, jusqu'a 32 VM)",
+  "unité": "USD/heure/VM",
+  "prix": 0.0014,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/nat/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Tarif non regional ('same across all regions' pour les donnees). Au-dela de 32 VM: 0.044 USD/h par passerelle. Exemple Google: 14 VM x 0.0014 x 720 h. Soit une VM ~ 1.02 USD/mois (730 h)."
+ },
+ {
+  "poste": "Cloud NAT public - passerelle (plafond > 32 VM)",
+  "unité": "USD/heure/passerelle",
+  "prix": 0.044,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/nat/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": ""
+ },
+ {
+  "poste": "Cloud NAT - donnees traitees (entrant et sortant)",
+  "unité": "USD/Gio",
+  "prix": 0.045,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/nat/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Le trafic sortant Internet de la VM est en plus facture au tarif reseau."
+ },
+ {
+  "poste": "Cloud NAT - IP externe utilisee par la passerelle",
+  "unité": "USD/heure",
+  "prix": 0.005,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/nat/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Par IP statique ou ephemere."
+ },
+ {
+  "poste": "Sortie Internet Premium vers Europe - 0 a 1024 Gio/mois",
+  "unité": "USD/Gio",
+  "prix": 0.12,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Premium, source europe-west4 (onglet Netherlands). Aucune franchise pour cette region (la franchise de 1 Gio concerne les sources Amerique du Nord). 1024-10240 Gio: 0.11; >10240 Gio: 0.08."
+ },
+ {
+  "poste": "Sortie Internet Premium vers Amerique du Nord / Asie (hors Coree, Indonesie) - 0 a 1024 Gio",
+  "unité": "USD/Gio",
+  "prix": 0.12,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Premium, source europe-west4 (onglet Netherlands). Aucune franchise pour cette region (la franchise de 1 Gio concerne les sources Amerique du Nord). Memes tranches 0.12 / 0.11 / 0.085 (>10 Tio)."
+ },
+ {
+  "poste": "Sortie Internet Premium vers Australie, Indonesie, Coree, Amerique du Sud, Arabie saoudite - 0 a 1024 Gio",
+  "unité": "USD/Gio",
+  "prix": 0.19,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "0.18 puis 0.15. Moyen-Orient hors Arabie / Afrique: 0.15, 0.13, 0.11. Chine: 0.23, 0.22, 0.20. Entrant: gratuit."
+ },
+ {
+  "poste": "Sortie Internet niveau Standard (tarif unique, 200 Gio a 10 Tio)",
+  "unité": "USD/Gio",
+  "prix": 0.085,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Premiers 200 Gio/mois gratuits (par compte, toutes regions). 10-150 Tio: 0.065; >150 Tio: 0.045. Les franchises 'Always Free' ne s'appliquent pas au niveau Standard."
+ },
+ {
+  "poste": "Trafic entre zones d'une meme region (meme VPC)",
+  "unité": "USD/Gio",
+  "prix": 0.01,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Valable aussi vers Memorystore, Filestore, Cloud SQL, GKE dans la meme region (meme tarif que VM-VM). Meme zone IP interne: gratuit. Tout trafic vers une IP externe sort de la zone."
+ },
+ {
+  "poste": "Private Service Access (connexion)",
+  "unité": "USD",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/vpc/network-pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Aucun frais horaire ni de donnees pour la connexion elle-meme; on paie les ressources du producteur (Cloud SQL, Redis...) et le trafic des VM vers le reseau du producteur (tarif VM-VM)."
+ },
+ {
+  "poste": "Cloud Storage Standard regional europe-west4",
+  "unité": "USD/Gio-mois",
+  "prix": 0.02,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/storage/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Region (onglet Region, Netherlands). Nearline 0.01, Coldline 0.004, Archive 0.0012. Dual-region (onglet different, 0.022) NON utilise. Aucune franchise Always Free en Europe (limitee a us-west1/us-central1/us-east1)."
+ },
+ {
+  "poste": "Cloud Storage operations classe A (bucket regional Standard)",
+  "unité": "USD/10 000 operations",
+  "prix": 0.05,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/storage/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page: 0.005 USD par 1 000 operations (flat namespace) => 0.05 par 10 000 (conversion arithmetique). Hierarchical namespace: 0.0065/1000."
+ },
+ {
+  "poste": "Cloud Storage operations classe B (bucket regional Standard)",
+  "unité": "USD/10 000 operations",
+  "prix": 0.004,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/storage/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page: 0.0004 USD par 1 000 => 0.004 par 10 000. Hierarchical: 0.0005/1000."
+ },
+ {
+  "poste": "Cloud Storage sortie Internet (hors Asie/Chine/Australie)",
+  "unité": "USD/Gio",
+  "prix": 0.12,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/storage/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "0-10 Tio: 0.12; 10-150 Tio: 0.11; >150 Tio: 0.08. Meme region / vers Cloud CDN / entrant: gratuit."
+ },
+ {
+  "poste": "Cloud Storage - gestion du cycle de vie (Object Lifecycle Management)",
+  "unité": "USD",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/storage/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Pas de frais de service. Seules les operations facturent: Delete et AbortIncompleteMultipartUpload gratuits; SetStorageClass = operation classe A au tarif de la classe de destination. Frais de suppression anticipee pour Nearline(30 j)/Coldline(90 j)/Archive(365 j)."
+ },
+ {
+  "poste": "Cloud Logging - ingestion/stockage (hors journaux reseau vended)",
+  "unité": "USD/Gio",
+  "prix": 0.5,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Frais unique, inclut 30 jours de stockage. Franchise: 50 Gio/projet/mois. Prix non regional sur la page: tarif propre aux buckets regionaux = null (aucune difference publiee). Journaux vended (VPC Flow, NAT, firewall): 0.25 USD/Gio."
+ },
+ {
+  "poste": "Cloud Logging - allocation gratuite mensuelle",
+  "unité": "Gio/projet/mois",
+  "prix": 50,
+  "devise": "n/a",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": ""
+ },
+ {
+  "poste": "Cloud Logging - conservation au-dela de 30 jours",
+  "unité": "USD/Gio-mois",
+  "prix": 0.01,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Pas de frais dans la periode par defaut de 30 jours; bucket _Required: 400 jours sans frais."
+ },
+ {
+  "poste": "Cloud Monitoring - metriques des services GCP",
+  "unité": "USD",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Metriques Google Cloud, Istio, Knative, systeme GKE: non facturables (gratuit)."
+ },
+ {
+  "poste": "Cloud Monitoring - metriques personnalisees / Ops Agent (octets ingeres)",
+  "unité": "USD/MiB",
+  "prix": 0.258,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "0.258 (150 a 100 000 MiB), 0.151 (100 000-250 000), 0.061 (>250 000). 150 MiB gratuits par compte de facturation. Ops Agent: metriques workload.googleapis.com et agent.googleapis.com facturees (processus a 5 %). Point scalaire = 8 octets, distribution = 80."
+ },
+ {
+  "poste": "Cloud Monitoring - controles de disponibilite (Uptime checks)",
+  "unité": "USD/1 000 executions",
+  "prix": 0.3,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "1 million d'executions gratuites par projet et par mois; payant au-dela. Un controle depuis 3 regions = 3 executions."
+ },
+ {
+  "poste": "Cloud Monitoring - politiques d'alerte (actuellement)",
+  "unité": "USD",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/products/observability/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Gratuit aujourd'hui. A partir du 1er septembre 2027 au plus tot: 0.35 USD/mois par reference de metrique + 0.50 USD par million de points. Les alertes sur metriques Billing/Quota/Uptime ne seront pas facturees. A surveiller."
+ },
+ {
+  "poste": "Artifact Registry - stockage",
+  "unité": "USD/Gio-mois",
+  "prix": 0.1,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/artifact-registry/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page: 0.000136986 USD/Gio-h (x730 ~ 0.10, CALCUL derive). 0.5 Gio gratuits (par compte de facturation). Meme prix regional et multi-regional."
+ },
+ {
+  "poste": "Artifact Registry - sortie meme location / meme region",
+  "unité": "USD/Gio",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/artifact-registry/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Gratuit. Entre localisations en Europe: 0.02 USD/Gio. Internet: tarif Premium."
+ },
+ {
+  "poste": "Secret Manager - version active",
+  "unité": "USD/version-mois",
+  "prix": 0.06,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/secret-manager/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page: 0.000082192 USD/h (x730 = 0.06; l'exemple de la page utilise 0.06). 6 versions actives gratuites par compte. Versions detruites gratuites."
+ },
+ {
+  "poste": "Secret Manager - operations d'acces",
+  "unité": "USD/10 000 acces",
+  "prix": 0.03,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/secret-manager/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "10 000 acces gratuits par mois. Operations de gestion gratuites. Rotation: 0.05/notification apres 3 gratuites."
+ },
+ {
+  "poste": "Cloud Run Jobs - vCPU",
+  "unité": "USD/vCPU-seconde",
+  "prix": 1.8e-05,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Cloud Run Jobs europe-west4 (Tier 1), facturation par instance sur toute sa duree (min. 1 minute). Franchise (basee sur prix us-central1, appliquee en remise de depense, agregee par compte): 240 000 vCPU-s et 450 000 Gio-s par mois. CUD flexible 1 an 0.00001296; 3 ans 0.00000972. Jobs 'delayed': 0.0000126."
+ },
+ {
+  "poste": "Cloud Run Jobs - memoire",
+  "unité": "USD/Gio-seconde",
+  "prix": 2e-06,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "CUD flexible 1 an 0.00000144; 3 ans 0.00000108."
+ },
+ {
+  "poste": "Cloud Run (services, facturation sur requetes) - vCPU actif",
+  "unité": "USD/vCPU-seconde",
+  "prix": 2.4e-05,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Inactif (instance min.) 0.0000025. Franchise: 180 000 vCPU-s, 360 000 Gio-s, 2 millions de requetes."
+ },
+ {
+  "poste": "Cloud Run (services, facturation sur requetes) - memoire active",
+  "unité": "USD/Gio-seconde",
+  "prix": 2.5e-06,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": ""
+ },
+ {
+  "poste": "Cloud Run (services, facturation sur requetes) - requetes",
+  "unité": "USD/million",
+  "prix": 0.4,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": ""
+ },
+ {
+  "poste": "Cloud Run (services, facturation par instance) - vCPU",
+  "unité": "USD/vCPU-seconde",
+  "prix": 1.8e-05,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Franchise 240 000 vCPU-s, 450 000 Gio-s."
+ },
+ {
+  "poste": "Cloud Run (services, facturation par instance) - memoire",
+  "unité": "USD/Gio-seconde",
+  "prix": 2e-06,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/run/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": ""
+ },
+ {
+  "poste": "Cloud KMS (CMEK) - version de cle active logicielle",
+  "unité": "USD/version-mois",
+  "prix": 0.06,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/kms/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page: 0.000082192 USD/h (x730, CALCUL derive). HSM 0.001369863 USD/h (~1 USD/mois). Operations cryptographiques 0.03 USD/10 000 (HSM asymetrique 0.15). Tarif non regional sur la page. Non necessaire sauf CMEK."
+ },
+ {
+  "poste": "Certificats - Certificate Manager (certificats geres par Google)",
+  "unité": "USD/certificat-mois",
+  "prix": 0.2,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/certificate-manager/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Premiers 100 certificats par projet: gratuits; 100-2000: 0.000273973 USD/h (x730 ~ 0.20, CALCUL derive). Les certificats emis par la Public CA sont 'free of charge' mais le deploiement via Certificate Manager suit la grille. Pas de frais par connexion pour RSA-2048/ECDSA P-256/P-384; RSA-3072/4096: 0.45 USD par million de connexions. Pour un seul certificat: 0 USD (sous la franchise)."
+ },
+ {
+  "poste": "Certificat auto-gere pose sur le load balancer (cle RSA-2048/ECDSA)",
+  "unité": "USD",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://docs.cloud.google.com/load-balancing/docs/ssl-certificates",
+  "consulte_le": "2026-12-03",
+  "remarques": "Aucun frais par connexion pour RSA-2048/ECDSA P-256/P-384 (facture seulement RSA-3072/4096: 0.45 USD/million de connexions). La page de doc renvoie aux pages de prix reseau/Certificate Manager; pas de ligne dediee 'gratuit' lue explicitement pour le certificat auto-gere."
+ },
+ {
+  "poste": "Support Google Cloud - Basic",
+  "unité": "USD/mois",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/support/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Inclus pour tous (documentation, forums, assistance facturation)."
+ },
+ {
+  "poste": "Support Google Cloud - Standard",
+  "unité": "USD/mois",
+  "prix": 29,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/support/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Minimum 29 USD ou 3 % des charges mensuelles eligibles (au plus eleve)."
+ },
+ {
+  "poste": "Support Google Cloud - Enhanced",
+  "unité": "USD/mois",
+  "prix": 100,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/support/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Minimum 100 USD ou 10 % (0-10 k), 7 %, 5 %, 3 % par tranches."
+ },
+ {
+  "poste": "Support Google Cloud - Premium",
+  "unité": "USD/mois",
+  "prix": 15000,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/support/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Minimum 15 000 USD ou 10 %/7 %/5 %/3 %. Pour memoire."
+ },
+ {
+  "poste": "GKE - frais de gestion de cluster (Autopilot et Standard)",
+  "unité": "USD/cluster-heure",
+  "prix": 0.1,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/kubernetes-engine/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Credit gratuit 74.40 USD/mois par compte de facturation (= 1 cluster Autopilot ou zonal gratuit). Pas de credit pour clusters regionaux Standard."
+ },
+ {
+  "poste": "GKE Autopilot - vCPU de pod (usage general, europe-west4)",
+  "unité": "USD/vCPU-heure",
+  "prix": 0.049,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/kubernetes-engine/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Mensuel 35.77. CUD flexible 1 an 0.03528, 3 ans 0.02646; Spot 0.0147. Classes Balanced 0.071; Scale-Out Arm 0.0392, Scale-Out x86 0.0617."
+ },
+ {
+  "poste": "GKE Autopilot - memoire de pod (usage general, europe-west4)",
+  "unité": "USD/Gio-heure",
+  "prix": 0.0054202,
+  "devise": "USD",
+  "source_url": "https://cloud.google.com/kubernetes-engine/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Mensuel 3.956746. Stockage ephemere SSD 0.0001529 USD/Gio-h."
+ },
+ {
+  "poste": "LiveKit Cloud - offre Build",
+  "unité": "USD/mois",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://livekit.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "LiveKit Cloud. livekit.io redirige (308) vers livekit.com. La page affiche '$' sans libeller la devise: USD suppose (doute). Inclus: 5 000 min participant WebRTC, 100 connexions simultanees, 50 Go de transfert descendant, 1 000 min d'agent. Depassement non publie pour Build."
+ },
+ {
+  "poste": "LiveKit Cloud - offre Ship",
+  "unité": "USD/mois",
+  "prix": 50,
+  "devise": "USD",
+  "source_url": "https://livekit.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "'A partir de' 50 USD/mois. Inclus 150 000 min WebRTC puis 0.0005 USD/min; 1 000 connexions; 250 Go puis 0.12 USD/Go; 5 000 min agent puis 0.01 USD/min."
+ },
+ {
+  "poste": "LiveKit Cloud - offre Scale",
+  "unité": "USD/mois",
+  "prix": 500,
+  "devise": "USD",
+  "source_url": "https://livekit.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "'A partir de' 500 USD/mois. Inclus 1.5 M min WebRTC puis 0.0004 USD/min; 5 000 connexions; 3 To puis 0.10 USD/Go; 50 000 min agent puis 0.01 USD/min. Enterprise: sur devis."
+ },
+ {
+  "poste": "LiveKit Cloud - minute participant WebRTC au-dela du quota (Ship)",
+  "unité": "USD/minute",
+  "prix": 0.0005,
+  "devise": "USD",
+  "source_url": "https://livekit.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Scale: 0.0004 USD/min."
+ },
+ {
+  "poste": "LiveKit Cloud - transfert descendant au-dela du quota (Ship)",
+  "unité": "USD/Go",
+  "prix": 0.12,
+  "devise": "USD",
+  "source_url": "https://livekit.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Scale: 0.10 USD/Go."
+ },
+ {
+  "poste": "Twilio Programmable Video - salle de groupe",
+  "unité": "USD/participant-minute",
+  "prix": 0.004,
+  "devise": "USD",
+  "source_url": "https://www.twilio.com/en-us/video/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Page 'Pricing current as of October 2026' (version en-us, USD). Jusqu'a 50 participants, TURN illimite. Enregistrement de pistes 0.004 USD/participant-min; composition MP4 0.01 USD/min composee; transcription temps reel 0.027 USD/salle-min; stockage 0.00167 USD/Go-jour (10 Go gratuits)."
+ },
+ {
+  "poste": "GitHub Free (personnel/organisation)",
+  "unité": "USD/mois",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://github.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "Depots publics et prives illimites; 2 000 min CI/CD par mois (page pricing) = 12 USD de calcul inclus par mois (docs, runner Linux 0.006 USD/min); 500 Mo Packages."
+ },
+ {
+  "poste": "GitHub Team",
+  "unité": "USD/utilisateur-mois",
+  "prix": 4,
+  "devise": "USD",
+  "source_url": "https://github.com/pricing",
+  "consulte_le": "2026-12-03",
+  "remarques": "3 000 min CI/CD par mois (page pricing) = 18 USD de calcul inclus (docs); 2 Go Packages. Enterprise: 21 USD/utilisateur-mois."
+ },
+ {
+  "poste": "GitHub Pro (compte personnel)",
+  "unité": "USD/mois",
+  "prix": 4,
+  "devise": "USD",
+  "source_url": "https://docs.github.com/en/get-started/learning-about-github/faq-about-changes-to-githubs-plans",
+  "consulte_le": "2026-12-03",
+  "remarques": "FAIBLE FIABILITE: le seul prix officiel lu est la FAQ historique (2020) 'GitHub Pro ... reduced monthly price of $4'; github.com/pricing n'affiche pas Pro personnel et le prix actuel n'a pas pu etre reconfirme. Inclut 18 USD de calcul Actions/mois (~3 000 min Linux), 2 Go Packages, 180 h Codespaces (docs githubs-plans)."
+ },
+ {
+  "poste": "GitHub Student Developer Pack - GitHub Pro",
+  "unité": "USD/mois",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://education.github.com/pack",
+  "consulte_le": "2026-12-03",
+  "remarques": "'Free GitHub Pro while you are a student' (verification etudiant requise); Copilot Student gratuit, Codespaces 180 h core/mois (doc GitHub Education)."
+ },
+ {
+  "poste": "GitHub Actions - depot public (runners GitHub standard)",
+  "unité": "USD/minute",
+  "prix": 0,
+  "devise": "USD",
+  "source_url": "https://docs.github.com/en/billing/concepts/product-billing/github-actions",
+  "consulte_le": "2026-12-03",
+  "remarques": "Gratuit, ainsi que les runners auto-heberges; ne consomme pas le quota inclus."
+ },
+ {
+  "poste": "GitHub Actions - depot prive, runner Linux standard (apres quota)",
+  "unité": "USD/minute",
+  "prix": 0.006,
+  "devise": "USD",
+  "source_url": "https://docs.github.com/en/billing/concepts/product-billing/github-actions",
+  "consulte_le": "2026-12-03",
+  "remarques": "Quota inclus: Free 12 USD (=2 000 min), Pro/Team 18 USD (=3 000 min), Enterprise 300 USD (=50 000 min) par mois. Les docs actuelles expriment le quota en USD, la page pricing en minutes."
+ },
+ {
+  "poste": "Taux de change BCE EUR/USD (reference indicative)",
+  "unité": "USD pour 1 EUR",
+  "prix": 1.0827,
+  "devise": "USD/EUR",
+  "source_url": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml",
+  "consulte_le": "2026-12-03",
+  "remarques": "Taux de reference BCE publie pour le 2026-12-03 (le plus recent obtenu). Utiliser uniquement pour la conversion finale: EUR = USD / 1.0827."
+ }
+]
